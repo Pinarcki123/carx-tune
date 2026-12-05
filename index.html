@@ -1,239 +1,298 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>CarX Tune Database</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#051F20">
+<title>CarX Garage</title>
+<meta name="description" content="Save, compare and share your CarX Street tunes. Several tunes per car, fully offline.">
+<meta name="theme-color" content="#0E1012">
+<meta name="color-scheme" content="dark light">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="CarX Tunes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CarX Garage">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-/* ===== Forest Liquid Glass tokens ===== */
+/* CarX Garage — design tokens. Graphite surfaces, one signal-orange accent, a cool second data colour. */
 :root{
- --bgA:#DBF0DD;--bgB:#B6D8C8;--bgC:#89B399;
- --tx:#051F20;--mu:#235047;--mu2:rgba(35,80,71,.72);
- --glass:rgba(255,255,255,.38);--glassHi:rgba(255,255,255,.7);--glassBd:rgba(255,255,255,.62);
- --field:rgba(255,255,255,.5);
- --acc:#235047;--accTx:#DBF0DD;--a:#235047;--b:#B7833A;
- --shadow:0 1px 1px rgba(5,31,32,.06),0 10px 30px rgba(5,31,32,.10);
- --r:22px;color-scheme:light}
-[data-theme=dark]{
- --bgA:#0B2B26;--bgB:#051F20;--bgC:#153832;
- --tx:#DBF0DD;--mu:#B6D8C8;--mu2:rgba(182,216,200,.7);
- --glass:rgba(35,80,71,.30);--glassHi:rgba(182,216,200,.14);--glassBd:rgba(182,216,200,.20);
- --field:rgba(5,31,32,.45);
- --acc:#89B399;--accTx:#051F20;--a:#DBF0DD;--b:#D9A86C;
- --shadow:0 1px 1px rgba(0,0,0,.25),0 12px 34px rgba(0,0,0,.35);
- color-scheme:dark}
-*{box-sizing:border-box}
-html{background:var(--bgB)}
-body{margin:0;min-height:100vh;font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,"Segoe UI",Roboto,sans-serif;color:var(--tx);padding-bottom:calc(env(safe-area-inset-bottom) + 96px);transition:color .3s;background:transparent}
-body.hasbar{padding-bottom:calc(env(safe-area-inset-bottom) + 130px)}
-body::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;
- background:
-  radial-gradient(60% 40% at 15% 5%,var(--bgC) 0%,transparent 70%),
-  radial-gradient(55% 45% at 95% 40%,color-mix(in srgb,var(--bgC) 70%,transparent) 0%,transparent 70%),
-  radial-gradient(70% 50% at 40% 100%,color-mix(in srgb,var(--bgC) 55%,transparent) 0%,transparent 70%),
-  linear-gradient(180deg,var(--bgA),var(--bgB) 60%,var(--bgA));
- opacity:.55;transition:opacity .3s}
-[data-theme=dark] body::before{opacity:.9;background:
-  radial-gradient(60% 40% at 15% 0%,rgba(137,179,153,.22) 0%,transparent 70%),
-  radial-gradient(55% 45% at 95% 45%,rgba(35,80,71,.55) 0%,transparent 70%),
-  radial-gradient(70% 50% at 40% 100%,rgba(137,179,153,.12) 0%,transparent 70%),
-  linear-gradient(180deg,#0B2B26,#051F20 55%,#051F20)}
-/* glass material shared by every surface */
-.glass,header,.card,.cc,.tile,details,.fbox,.cgrp,.applybar,.tabbar,#md .sheet,.qs,.stat{
- background:var(--glass);
- -webkit-backdrop-filter:blur(36px) saturate(170%);backdrop-filter:blur(36px) saturate(170%);
- border:.5px solid var(--glassBd);
- box-shadow:inset 0 1px 0 var(--glassHi),var(--shadow)}
-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));border-radius:0 0 22px 22px;border-top:0}
-header h1{font-size:17px;font-weight:600;margin:0;flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .2s}
-header h1.show,header h1.always{opacity:1}
-.saved{font-size:12px;color:var(--mu2);min-width:64px;text-align:right}
-button,select,input,textarea{font:inherit;color:var(--tx);background:var(--field);border:.5px solid var(--glassBd);border-radius:14px;padding:10px 12px;min-height:44px;-webkit-appearance:none;appearance:none;transition:transform .15s,background .25s,border-color .25s,box-shadow .25s;outline:none}
-button{cursor:pointer;font-weight:500}
-button:active{transform:scale(.97)}
-button:hover{background:color-mix(in srgb,var(--field) 80%,var(--glassHi))}
-button:focus-visible,input:focus-visible,select:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 45%,transparent)}
-button:disabled{opacity:.45;cursor:default}
-button.p{background:var(--acc);border-color:transparent;color:var(--accTx);font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
-button.p:hover{background:color-mix(in srgb,var(--acc) 88%,#fff)}
-button.ghost{border-color:transparent;background:transparent;color:var(--acc);padding-left:4px;padding-right:4px}
-button.ghost:hover{background:transparent;opacity:.8}
-.wrap{max-width:1180px;margin:0 auto;padding:14px 16px}
-.large{font-size:32px;font-weight:700;margin:6px 2px 10px;letter-spacing:-.02em}
-.card,.cc,.tile,.cgrp,.fbox,details{border-radius:var(--r);margin-bottom:14px}
-.card{padding:16px}
-.mu{color:var(--mu)}small{color:var(--mu2)}
-.acts{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
-.topline{display:flex;gap:8px;align-items:center;margin-bottom:8px}
-.topline input{flex:1;min-width:0}
-.topline .fbtn{flex:0 0 auto}
-.topline .fbtn i{font-style:normal;display:inline-block;min-width:18px;margin-left:4px;color:var(--acc);font-weight:700}
-.sumline{font-size:14px;color:var(--mu);margin:0 2px 10px}
-.active{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
-.chips.wrapx{flex-wrap:wrap;overflow:visible}
-.ico{width:46px;min-width:46px;padding:0;display:inline-flex;align-items:center;justify-content:center}
-.ico svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.chip{flex:0 0 auto;min-height:32px;padding:4px 12px;border-radius:999px;font-size:14px;background:var(--field)}
-.chip.on{background:var(--acc);color:var(--accTx);border-color:transparent}
-h3{margin:16px 0 8px;font-size:12px;color:var(--mu2);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
-.hrow{display:flex;gap:10px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.hrow::-webkit-scrollbar{display:none}
-.hrow .tile{flex:0 0 170px;aspect-ratio:auto;min-height:150px;overflow:visible;justify-content:flex-start;gap:4px}
-.hrow .tile .car,.hrow .tile .nm{white-space:normal;overflow:visible;line-height:1.25}
-.hrow .tile .meta{white-space:normal;line-height:1.3}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-@media(min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(min-width:1000px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.tile{padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;cursor:pointer;aspect-ratio:1/1;overflow:hidden;min-width:0;transition:transform .2s,box-shadow .2s}
-.tile:hover{transform:translateY(-2px)}
-.tile:active{transform:scale(.98)}
-.tile .top{display:flex;justify-content:space-between;align-items:center}
-.tile .car{font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile .nm{font-size:14px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile .meta{font-size:13px;color:var(--mu2)}
-.badge{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;color:#051F20}
-.cnt{font-size:12px;font-weight:500;color:var(--mu2);margin-left:auto;margin-right:10px}
-.tags{display:flex;gap:6px;flex-wrap:wrap}.tag{font-size:11px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}
-.ring{width:38px;height:38px;flex:0 0 auto}
-.ring text{font-size:9px;font-weight:700;fill:var(--tx)}
-#ptr{height:0;overflow:hidden;text-align:center;color:var(--mu);font-size:13px;transition:height .2s}
-.summary{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
-@media(min-width:700px){.summary{grid-template-columns:repeat(4,1fr)}}
-.stat{border-radius:16px;padding:10px 12px}
-.stat b{display:block;font-size:18px}.stat small{font-size:12px}
-label.lbl{display:block;font-size:13px;color:var(--mu2);margin:12px 0 6px}
-.field{width:100%}
-details{overflow:hidden}
-summary{list-style:none;padding:16px;font-weight:600;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px}
-summary::-webkit-details-marker{display:none}
-summary::after{content:"›";color:var(--mu2);font-size:22px;transform:rotate(90deg);transition:transform .25s}
-details[open] summary::after{transform:rotate(270deg)}
-.sec{padding:0 16px 18px}
-/* input rows: tier colour tints the whole row and box */
-.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 10px;border-top:.5px solid var(--glassBd);border-radius:14px;margin:4px 0;transition:background .3s}
-.row:first-child{border-top:0}
-.row label{flex:1 1 140px;font-size:15px;line-height:1.3}
-.in{display:flex;align-items:center;gap:6px;flex:1 1 220px;justify-content:flex-end;flex-wrap:wrap}
-.in input,.in select{flex:0 0 auto;width:118px;min-width:110px;text-align:right;font-variant-numeric:tabular-nums}
-.in span{font-size:12px;color:var(--mu2);min-width:12px;text-align:center}
-.unit{font-size:12px;color:var(--mu2);margin-left:4px;white-space:nowrap}
-.tier{background:color-mix(in srgb,var(--tierc) 16%,transparent)}
-.tier select,.tier input{border-color:var(--tierc)!important;box-shadow:inset 0 0 0 1px var(--tierc)}
-@media(max-width:699px){.row{flex-direction:column;align-items:stretch;gap:8px}.row label{flex:none}.in{flex:none;width:100%;justify-content:flex-start}.in input,.in select{flex:1 1 90px;width:auto;min-width:0;max-width:100%}.in span{min-width:auto}}
-h4.ph{margin:14px 0 6px;font-size:12px;color:var(--mu2);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
-/* floating tab bar */
-.tabbar{display:none}
-@media(max-width:899px){
- .tabbar{display:flex;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;border-radius:26px;padding:6px;gap:2px;max-width:calc(100vw - 24px);overflow-x:auto;scrollbar-width:none}
- .tabbar::-webkit-scrollbar{display:none}
- .tabbar button{flex:0 0 auto;min-width:58px;border:0;background:transparent;color:var(--mu);font-size:11px;padding:6px 6px;min-height:50px;box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:20px;transition:background .25s,color .25s}
- .tabbar button:hover{background:transparent}
- .tabbar button i{display:block;height:22px;width:22px}
- .tabbar button i svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
- .tabbar button.on{color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,transparent);font-weight:600}
+  --bg:#F3F1EC;--s1:#FFFFFF;--s2:#F7F6F2;--line:#E3E0D8;--line2:#CFCBC0;
+  --tx:#15181B;--tx2:#4F555C;--tx3:#80868D;
+  --acc:#E25A00;--acc-tx:#FFFFFF;--accSoft:rgba(226,90,0,.10);
+  --b:#0A7C99;--good:#1F8A4C;--bad:#C93B3B;
+  --r:14px;color-scheme:light;
 }
-#md{position:fixed;inset:0;z-index:40;background:rgba(5,31,32,.4);display:flex;align-items:flex-end;justify-content:center;animation:fadeBg .2s}
-@keyframes fadeBg{from{opacity:0}}
-#md .sheet{width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:26px 26px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));animation:up .3s ease}
-@media(min-width:900px){#md{align-items:center}#md .sheet{border-radius:26px}}
-@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
-.hist{border-top:.5px solid var(--glassBd);padding:12px 0;display:flex;justify-content:space-between;align-items:center;gap:10px}
-textarea{width:100%;min-height:90px;font:12px ui-monospace,monospace}
-#toast{position:fixed;bottom:calc(92px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%) translateY(10px);background:var(--tx);color:var(--bg,#fff);padding:10px 16px;border-radius:22px;opacity:0;transition:.3s;pointer-events:none;z-index:50;font-size:14px;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
-[data-theme=dark] #toast{color:#051F20}
-#toast.on{opacity:1;transform:translateX(-50%)}
-#toast button{pointer-events:auto}
-/* compare */
-.tabbar:empty{display:none!important}
-.wdcar{display:flex;justify-content:center;margin:0 0 12px}
-.wdcar svg{width:200px;height:auto}
-.wdpair{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center}
-.wdpair svg{width:100%;max-width:190px;height:auto;margin:0 auto;display:block}
-.wdpair small{display:block;margin-bottom:4px}
-.gicon{width:44px;min-width:44px;height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:transparent;border-color:transparent;color:var(--acc)}
-.gicon svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.tile.recent{aspect-ratio:auto;min-height:0;padding:12px 14px;justify-content:center;gap:4px}
-.hrow .tile.recent{flex:0 0 200px;min-height:84px}
-.tile.recent .car,.tile.recent .nm{white-space:normal;overflow:visible}
-#signpad{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));z-index:45;display:none;gap:12px;padding:8px;border-radius:999px}
-#signpad.show{display:flex}
-#signpad button{min-width:64px;min-height:52px;font-size:24px;font-weight:600;border-radius:999px}
-.ctabs{display:flex;gap:6px;overflow-x:auto;padding:4px;margin-bottom:12px;scrollbar-width:none;border-radius:18px}
-.ctabs::-webkit-scrollbar{display:none}
-.ctabs button{flex:0 0 auto;border-radius:14px;background:transparent;border:0;min-height:38px;padding:6px 12px;font-size:14px;color:var(--mu)}
-.ctabs button.on{background:var(--acc);color:var(--accTx);font-weight:600}
-.ctabs button b{font-size:12px;margin-left:4px;opacity:.85}
-.ck{display:flex;align-items:center;gap:14px;min-height:50px;border-top:.5px solid var(--glassBd);font-size:16px;padding:6px 2px;cursor:pointer}
-.ck:first-child{border-top:0}
-.ck input{appearance:none;-webkit-appearance:none;width:24px;height:24px;border:2px solid var(--mu2);border-radius:8px;background:transparent;flex:0 0 24px;margin:0;min-height:0;padding:0;cursor:pointer;transition:background .2s,border-color .2s}
-.ck input:checked{background:var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-6' fill='none' stroke='%23051F20' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;border-color:var(--acc)}
-.applybar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:35;border-radius:24px;padding:10px 10px 10px 18px;display:flex;gap:10px;align-items:center}
-.applybar .info{flex:1;font-size:14px;color:var(--mu)}
-.applybar .info b{color:var(--tx)}
-.cc{padding:14px}
-.cc h4{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--mu)}
-.wrapc{position:relative;height:220px}.wrapc.big{height:360px}
-.cg{display:flex;flex-direction:column;gap:12px}
-table.cmp{width:100%;border-collapse:collapse;font-size:14px}
-table.cmp td,table.cmp th{padding:9px 6px;border-top:.5px solid var(--glassBd);text-align:right;font-variant-numeric:tabular-nums}
-table.cmp th:first-child,table.cmp td:first-child{text-align:left;color:var(--mu)}
-table.cmp td.best{color:var(--acc);font-weight:700}
+[data-theme=dark]{
+  --bg:#0E1012;--s1:#16191C;--s2:#1C2024;--line:#262B30;--line2:#363C42;
+  --tx:#ECE9E3;--tx2:#A6ABB1;--tx3:#7C828A;
+  --acc:#FF7A1A;--acc-tx:#1A0E03;--accSoft:rgba(255,122,26,.13);
+  --b:#3FC8E8;--good:#4CD08A;--bad:#FF6B6B;color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,p{margin:0}
+a{color:var(--acc)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.muted{color:var(--tx3)}.tiny{font-size:12px}.pad-b{padding-bottom:12px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic.sm{width:15px;height:15px}.ic.go{width:20px;color:var(--tx3)}
+
+/* ---------- shell ---------- */
+.shell{display:block;min-height:100dvh}
+.rail{display:none}
+.main{min-width:0;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+.nonav .main{padding-bottom:32px}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(3,1fr);background:var(--s1);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.bi{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:58px;color:var(--tx3);text-decoration:none;font:600 11px/1 inherit}
+.bi.on{color:var(--acc)}
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.top-in{display:flex;align-items:center;gap:8px;min-height:62px;padding:0 14px;max-width:1040px;margin:0 auto}
+.top-t{flex:1;min-width:0}
+.top-t h1{font-size:20px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-t p{font-size:12px;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-a{display:flex;align-items:center;gap:6px;flex:none}
+.page{max-width:1040px;margin:0 auto;padding:16px 14px 24px}
+@media(min-width:900px){
+  .shell{display:grid;grid-template-columns:96px minmax(0,1fr)}
+  .shell.nonav{display:block}
+  .rail{display:flex;flex-direction:column;align-items:center;gap:6px;position:sticky;top:0;height:100dvh;padding:18px 8px;background:var(--s1);border-right:1px solid var(--line)}
+  .bnav{display:none}
+  .main{padding-bottom:40px}
+  .top-in{padding:0 20px}.page{padding:20px 20px 32px}
+}
+.brand{width:46px;height:46px;border-radius:12px;background:var(--acc);color:var(--acc-tx);display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+.ni{display:flex;flex-direction:column;align-items:center;gap:4px;width:70px;padding:10px 0;border-radius:12px;color:var(--tx3);text-decoration:none;font:600 11px/1 inherit}
+.ni:hover{background:var(--s2);color:var(--tx)}.ni.on{color:var(--acc);background:var(--accSoft)}
+
+/* ---------- controls ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line2);background:var(--s1);color:var(--tx);font:600 14px/1 inherit;text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--s2)}.btn:active{transform:translateY(1px)}
+.btn.sm{height:38px;padding:0 12px;font-size:13px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-tx)}.btn.pri:hover{filter:brightness(1.06)}
+.btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--line2))}
+.btn.danger.solid{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn.wide{width:100%;margin-top:14px}
+.btn.on{border-color:var(--acc);background:var(--accSoft);color:var(--acc)}
+.btn:disabled{opacity:.45;cursor:default}
+.ibtn{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--tx);cursor:pointer;padding:0;text-decoration:none;flex:none}
+.ibtn:hover{background:var(--s2)}.ibtn.sm{width:34px;height:34px}
+@media(max-width:480px){.top-a .lab{display:none}.top-a .btn.sm{padding:0 11px}}
+.in{width:100%;height:44px;border-radius:10px;border:1px solid var(--line2);background:var(--s2);color:var(--tx);padding:0 12px;font:inherit;font-size:16px;min-width:0}
+.in::placeholder{color:var(--tx3)}
+.in.num{text-align:right}
+select.in{-webkit-appearance:none;appearance:none;padding-right:32px;background-image:linear-gradient(45deg,transparent 50%,var(--tx3) 50%),linear-gradient(135deg,var(--tx3) 50%,transparent 50%);background-position:calc(100% - 18px) 52%,calc(100% - 13px) 52%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+.in.ta{height:auto;padding:10px 12px;line-height:1.45;resize:vertical}
+.in.code{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all}
+.in.file{height:auto;padding:9px 12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line2);background:var(--s1);color:var(--tx);font:600 13px/1 inherit;cursor:pointer}
+.chip.on{background:var(--acc);border-color:var(--acc);color:var(--acc-tx)}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden}
+.segb{height:40px;padding:0 20px;background:var(--s1);border:0;color:var(--tx2);font:600 14px/1 inherit;cursor:pointer}
+.segb+.segb{border-left:1px solid var(--line2)}.segb.on{background:var(--acc);color:var(--acc-tx)}
+.cls{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:11px;font:800 11px/1 inherit;letter-spacing:.04em;color:#0E1012;background:var(--c);flex:none}
+.cls[style*="#E0455B"],.cls[style*="#C13FA8"]{color:#fff}
+.tag{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:12px;border:1px solid var(--line2);font-size:12px;color:var(--tx2)}
+.eq{display:inline-flex;align-items:center;gap:4px;font:700 11px/1 inherit;color:var(--acc)}
+.eq .ic{fill:currentColor}
+
+/* ---------- cards and headings ---------- */
+.card{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0}
+.card h3,.sec-h,.grp,.bal-sec,.bs h4{font:700 11px/1.2 inherit;letter-spacing:.1em;text-transform:uppercase;color:var(--tx3)}
+.card h3{margin-bottom:12px}
+.sec-h{margin:22px 2px 10px}.grp{margin:22px 2px 8px}
+.cap{font-size:12px;color:var(--tx3);margin:10px 2px 0}
+.cardhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}.cardhead h3{margin:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}
+@media(min-width:820px){.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.chart{display:block;width:100%;height:auto;max-width:420px;margin:0 auto}
+.chart.thumb{max-width:none}.chart.wd{max-width:360px}
+.bar{height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:2px}
+.empty{text-align:center;padding:32px 16px;max-width:460px;margin:0 auto}
+.empty h2{font-size:20px;margin-bottom:8px}.empty p{color:var(--tx3);margin-bottom:16px}
+.empty.hero{margin-top:20px}.empty-art{max-width:260px;margin:0 auto 14px}
+.row-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+
+/* ---------- garage ---------- */
+.toolbar{display:flex;gap:10px}
+.search{flex:1;display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border:1px solid var(--line2);border-radius:10px;background:var(--s1);color:var(--tx3);min-width:0}
+.search input{flex:1;border:0;background:transparent;color:var(--tx);font:inherit;font-size:16px;min-width:0;outline:none}
+.search:focus-within{border-color:var(--acc)}
+.sortsel{width:128px;flex:none}
+.stat-line{color:var(--tx3);font-size:13px;margin:12px 2px 0}
+.recent{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.recent::-webkit-scrollbar{display:none}
+.rcard{flex:0 0 190px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:var(--r);background:var(--s1);color:var(--tx);text-decoration:none}
+.rcar{font:700 10px/1 inherit;letter-spacing:.08em;text-transform:uppercase;color:var(--tx3)}
+.rcard b{font-size:15px}
+.cgrid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:680px){.cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ccard{display:flex;align-items:center;gap:14px;padding:12px;border:1px solid var(--line);border-radius:var(--r);background:var(--s1);text-decoration:none;color:var(--tx)}
+.ccard:hover{border-color:var(--line2)}
+.cthumb{width:96px;flex:none;border-radius:10px;background:var(--s2);padding:6px}.cthumb.big{width:132px}
+.cbody{flex:1;min-width:0}
+.cname{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cname.lg{font-size:22px;white-space:normal}
+.cmeta{font-size:12px;color:var(--tx3)}
+.cact{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin-top:8px;font-size:12px}.cact.muted{color:var(--tx3)}
+.ctn{color:var(--tx2);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cpw{font-weight:700;color:var(--tx)}.cpw small,.rv small,.trow-stats small{font-size:10px;font-weight:600;color:var(--tx3);margin-left:3px}
+.carhero{display:flex;align-items:center;gap:16px;margin-bottom:4px}
+
+/* ---------- tune lists ---------- */
+.tlist{display:grid;gap:10px}
+.trow{display:flex;flex-wrap:wrap;align-items:center;border:1px solid var(--line);border-radius:var(--r);background:var(--s1)}
+.trow-car{width:100%;padding:12px 14px 0;font:700 10px/1 inherit;letter-spacing:.08em;text-transform:uppercase;color:var(--tx3)}
+.trow-main{flex:1 1 0;min-width:0;display:block;padding:12px 14px;color:var(--tx);text-decoration:none}
+.trow .ibtn{margin-right:4px}
+.trow-top{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.trow-top b{font-size:16px}
+.trow-stats{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:14px;font-weight:600}
+
+/* ---------- tune overview ---------- */
+section.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:start;background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.hero-tags{display:flex;flex-wrap:wrap;gap:6px}.hero-eq{margin-top:12px}
+.ringbox{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--tx3)}
+.ros{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+@media(min-width:560px){.ros{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1000px){.ros{grid-template-columns:repeat(6,1fr)}}
+.ro{background:var(--s2);padding:12px 14px;min-width:0}
+.rl{display:block;font:700 10px/1.2 inherit;letter-spacing:.08em;text-transform:uppercase;color:var(--tx3)}
+.rv{display:block;margin-top:4px;font:700 22px/1.1 ui-monospace,SFMono-Regular,Menlo,monospace}
+.scores{margin-top:8px}
+.sc{display:grid;grid-template-columns:1fr auto;gap:3px 10px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+.sc span:first-child{color:var(--tx2)}.sc .num{text-align:right;font-weight:600}
+.scbar{grid-column:1/-1;height:4px;border-radius:2px;background:var(--line);overflow:hidden}.scbar i{display:block;height:100%;background:var(--acc)}
+.bal-head{display:grid;grid-template-columns:1fr 1fr;font:700 10px/1 inherit;letter-spacing:.1em;color:var(--tx3);margin-bottom:2px}
+.bal-head span:first-child{text-align:right;padding-right:10px}.bal-head span:last-child{padding-left:10px}
+.bal-sec{margin:16px 0 4px}
+.bal-l{font-size:12px;color:var(--tx2);margin-top:10px;text-align:center}.bal-l em{font-style:normal;color:var(--tx3);margin-left:4px}
+.bal-t{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+.bal-s{display:flex;align-items:center;gap:6px;height:24px}
+.bal-s.f{justify-content:flex-end}.bal-s.r{justify-content:flex-start}
+.bal-s b{font:600 12px/1 inherit;min-width:28px}.bal-s.f b{text-align:right}
+.bal-s i{display:block;height:10px;width:calc(var(--p) * .68);border-radius:3px}
+.bal-s.f i{background:var(--acc);border-radius:3px 0 0 3px}.bal-s.r i{background:var(--tx2);border-radius:0 3px 3px 0}
+.bs{margin-top:16px}.bs:first-of-type{margin-top:0}
+.bs h4{display:flex;justify-content:space-between;margin-bottom:8px}.bs h4 em{font-style:normal}
+.kvs{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--tx3);margin-bottom:8px}.kvs b{color:var(--tx);margin-left:6px}.kvs .tintv b{color:var(--tint)}
+.parts{display:flex;flex-wrap:wrap;gap:6px}
+.part{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:14px;border:1px solid var(--line2);font-size:12px;background:var(--s2)}
+.part i{width:8px;height:8px;border-radius:50%;background:var(--tint,var(--tx3));flex:none}
+.part b{color:var(--tx2);font-weight:600}
+.part[style*="--tint"]{border-color:color-mix(in srgb,var(--tint) 55%,var(--line2));background:color-mix(in srgb,var(--tint) 10%,var(--s2))}
+.part.off{opacity:.55}
+.comp{display:grid}
+.crow{display:grid;grid-template-columns:1fr auto;gap:4px 8px;padding:10px 0;border-top:1px solid var(--line);color:var(--tx);text-decoration:none;font-size:14px}
+.crow:first-child{border-top:0}.crow .bar{grid-column:1/-1;margin:0}
+.notes{margin:0;color:var(--tx2)}
+.log{list-style:none;padding:0;margin:0 0 12px}
+.log li{position:relative;padding:10px 40px 10px 0;border-top:1px solid var(--line)}.log li:first-child{border-top:0}
+.log li div{display:flex;justify-content:space-between;gap:10px}.log li p{font-size:12px;color:var(--tx3)}.log li .ibtn{position:absolute;right:0;top:8px}
+
+/* ---------- editor ---------- */
+.stabs{display:flex;gap:6px;overflow-x:auto;padding:0 14px 10px;max-width:1040px;margin:0 auto;scrollbar-width:none}.stabs::-webkit-scrollbar{display:none}
+@media(min-width:900px){.stabs{padding:0 20px 10px}}
+.stab{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line2);background:var(--s1);color:var(--tx2);font:600 13px/1 inherit;text-decoration:none}
+.stab i{font-style:normal;font-size:11px;color:var(--tx3)}
+.stab.on{background:var(--acc);border-color:var(--acc);color:var(--acc-tx)}.stab.on i{color:inherit;opacity:.8}
+.saved{font-size:12px;color:var(--good);min-width:44px;text-align:right}
+.fgroup{display:grid;gap:6px}
+.fld{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--s1)}
+@media(min-width:640px){.fld{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center}.fld.wide{grid-template-columns:minmax(0,1fr)}}
+.fl{font-size:13px;font-weight:600;color:var(--tx2)}.fl em{font-style:normal;font-weight:500;color:var(--tx3);margin-left:4px}
+.fld.tint{border-color:color-mix(in srgb,var(--tint) 65%,var(--line));background:color-mix(in srgb,var(--tint) 11%,var(--s1))}
+.fld.tint .in{border-color:var(--tint)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pl{display:flex;align-items:center;gap:6px;min-width:0}.pl span{font:700 11px/1 inherit;color:var(--tx3);width:12px;flex:none}
+.gears{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media(min-width:640px){.gears{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.gc{display:grid;gap:4px}.gc span{font:600 11px/1 inherit;color:var(--tx3)}.gc .in{text-align:center}
+.wdprev{margin-top:12px}.wdprev .chart{max-width:340px}
+
+/* ---------- compare ---------- */
+.cmp-pick{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:center}
+@media(min-width:680px){.cmp-pick{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}}
+.pk{display:flex;align-items:center;gap:10px;min-width:0}
+.key{display:inline-block;width:12px;height:12px;border-radius:3px;flex:none}.key.a{background:var(--acc)}.key.b{background:var(--b)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 2px;font-size:13px;color:var(--tx2)}.legend i.key{margin-right:6px;vertical-align:-1px}
+.dts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(min-width:700px){.dts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.dt{border:1px solid var(--line);background:var(--s1);border-radius:12px;padding:12px;min-width:0}
+.dv{display:flex;gap:10px;align-items:baseline;font:700 18px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;margin:6px 0 2px}
+.dv b{color:var(--acc)}.dv i{font-style:normal;color:var(--b)}
+.dd{font-size:12px;font-weight:700;color:var(--tx3)}.dd.good{color:var(--good)}.dd.bad{color:var(--bad)}
+.wdpair{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}.wdpair small{display:block;color:var(--tx3);font-size:12px;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dhead,.dr{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) 62px;gap:8px;align-items:center}
+.dhead{padding:10px 0 4px;font:700 10px/1 inherit;letter-spacing:.08em;color:var(--tx3);text-transform:uppercase}.dhead .key{justify-self:end}
+.dr{padding:9px 0;border-top:1px solid var(--line);font-size:13px}
+.dr:not(.chg){opacity:.6}
+.dl{color:var(--tx2);min-width:0}.dl em{font-style:normal;color:var(--tx3);font-size:11px}
+.dc{text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis}.dc.win{color:var(--good);font-weight:700}
+.dc u{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--tint);margin-right:6px;text-decoration:none}
+.dx{text-align:right;color:var(--tx3);font-size:12px}
+
+/* ---------- sheets, toast, pad ---------- */
+.scrim{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;animation:fade .18s ease-out}
+.sheet{width:100%;max-width:520px;max-height:92dvh;overflow:auto;background:var(--s1);border:1px solid var(--line2);border-bottom:0;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));animation:rise .22s ease-out}
+@media(min-width:700px){.scrim{align-items:center}.sheet{border-radius:20px;border-bottom:1px solid var(--line2)}}
+.sheet-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.sheet-h h2{font-size:18px}
+.sheet .fl{display:block;margin:14px 0 6px}.sheet p.muted{font-size:14px}
+.sheet-f{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.menu{display:grid;gap:2px;margin-top:6px}
+.mi{display:flex;align-items:center;gap:12px;height:52px;padding:0 10px;border:0;background:transparent;border-radius:10px;color:var(--tx);font:600 15px/1 inherit;cursor:pointer;text-align:left;width:100%}
+.mi:hover{background:var(--s2)}.mi.danger{color:var(--bad)}
+.share-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}
+.hrow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.hrow p{margin:2px 0 0;font-size:12px;color:var(--tx3)}
+#toast{position:fixed;left:0;right:0;bottom:calc(76px + env(safe-area-inset-bottom));z-index:80;display:flex;justify-content:center;pointer-events:none;padding:0 12px}
+@media(min-width:900px){#toast{bottom:24px}}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:14px;background:var(--tx);color:var(--bg);padding:12px 16px;border-radius:12px;font-size:14px;font-weight:600;box-shadow:0 8px 28px rgba(0,0,0,.35);max-width:min(92vw,460px);animation:rise .2s ease-out}
+.toast button{background:none;border:0;color:var(--acc);font:700 14px/1 inherit;cursor:pointer;padding:6px}
+.pad{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--kb,0px) + 14px + env(safe-area-inset-bottom));z-index:70;display:none;gap:10px;padding:8px;background:var(--s1);border:1px solid var(--line2);border-radius:999px;box-shadow:0 8px 28px rgba(0,0,0,.3)}
+.pad.show{display:flex}
+.pad button{width:72px;height:52px;border-radius:26px;border:1px solid var(--line2);background:var(--s2);color:var(--tx);font:700 26px/1 inherit;cursor:pointer}
+@keyframes fade{from{opacity:0}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.tile{position:relative;-webkit-touch-callout:none;user-select:none}
-.tile.sel{outline:2px solid var(--acc);outline-offset:2px}
-.tick{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;border:2px solid var(--mu2);background:transparent}
-.tick.on{background:var(--acc);border-color:var(--acc);box-shadow:inset 0 0 0 4px var(--glass)}
-button.danger{color:#ff6b6b}
-.row.gearrow{flex-direction:column;align-items:stretch}
-.row.gearrow label{flex:none}
-.row.gearrow .in{flex:none;width:100%;justify-content:stretch}
-.gears{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%}
-@media(min-width:700px){.gears{grid-template-columns:repeat(6,minmax(0,1fr))}}
-.gc{display:flex;flex-direction:column;gap:4px;min-width:0}
-.gc small{font-size:11px;color:var(--mu2)}
-.gc input{width:100%;min-width:0;text-align:center}
-.ck{min-height:42px;padding:4px 2px;font-size:15px;gap:12px;border-top:.5px solid var(--glassBd)}
-.ck input{width:22px;height:22px;flex:0 0 22px}
-.ck small{font-size:11px;color:var(--mu2);margin-left:4px}
-.cklist{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
-.cklist .ck:nth-child(-n+2){border-top:0}
-@media(min-width:900px){.cklist{grid-template-columns:1fr 1fr 1fr}.cklist .ck:nth-child(-n+3){border-top:0}}
-</style></head><body>
-<div id="app"></div><div id="toast"></div>
-<nav class="tabbar glass" id="tabs"></nav>
-<div id="signpad" class="glass"><button data-sign="-" aria-label="Negative">−</button><button data-sign="+" aria-label="Positive">+</button></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" crossorigin="anonymous"></script>
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" aria-live="polite"></div>
+<div id="pad" class="pad" role="group" aria-label="Sign"><button type="button" data-sign="-" aria-label="Make negative">−</button><button type="button" data-sign="+" aria-label="Make positive">+</button></div>
+<noscript><p style="padding:24px;font-family:sans-serif">CarX Garage needs JavaScript to run.</p></noscript>
 <script>
-// ================= CONSTANTS =================
-const T=['N/A','Stock','Street','Sport','Racing','Elite','Ultimate'];
-// Tier colours: whole input row and box take the colour of the selected tier
-const TIERC={'N/A':null,'Stock':null,'Street':'#8e8e93','Sport':'#34c759','Racing':'#ff453a','Elite':'#ffd60a','Ultimate':'#bf5af2'};
-const STG=['N/A','Stock','Stage 1','Stage 2','Stage 3','Stage 4'];
+'use strict';
+/* ==========================================================================
+   CarX Garage — tune ledger for CarX Street
+   Single-file PWA. No dependencies, no network needed after first load.
+   ========================================================================== */
+const APP_VERSION='1.0.0';
+const KEY='cxg3', OLD_KEY='cxt';
+
+/* ---------- design constants ---------- */
+const TIERS=['N/A','Stock','Street','Sport','Racing','Elite','Ultimate'];
+const TIER_COL={Street:'#8E96A0',Sport:'#3DDC84',Racing:'#FF5252',Elite:'#FFC933',Ultimate:'#B388FF'};
+const TIRE_COL={Street:'#8E96A0','Street+':'#8E96A0',Sport:'#3DDC84','Sport+':'#3DDC84',Racing:'#B388FF','Racing+':'#B388FF'};
+const STAGES=['N/A','Stock','Stage 1','Stage 2','Stage 3','Stage 4'];
 const CLASSES=['C1','C2','C3','C4','C5','C6','CS','CS+'];
-const CCOL={'C1':'#89B399','C2':'#B6D8C8','C3':'#64B88A','C4':'#DBF0DD','C5':'#7FA08F','C6':'#A9C9B5','CS':'#235047','CS+':'#B6D8C8'};
+const CLASS_COL={C1:'#7C8BA0',C2:'#5FA8D3',C3:'#4FB58A',C4:'#C9B24A',C5:'#E39A4B',C6:'#E2704F',CS:'#E0455B','CS+':'#C13FA8'};
 const TAGS=['drift','drag','grip','circuit'];
 const SNAP_GAP=10*60*1000, SNAP_MAX=20;
-// Fixed radar ranges (edit here). inv=true means a lower value scores higher.
-// Acceleration is an unknown game value between 0 and 25; lower is better.
-const RANGES={wt:{min:750,max:2500,inv:false},hp:{min:90,max:1800},top:{min:115,max:500},acc:{min:0,max:25,inv:true},gs:{min:0.2,max:0.5,inv:true}};
-const ICONS={
- stats:'<svg viewBox="0 0 24 24"><path d="M3.5 17a8.5 8.5 0 1 1 17 0"/><path d="M12 14l4-4.5"/><circle cx="12" cy="14" r="1.2"/></svg>',
- eng:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg>',
- drive:'<svg viewBox="0 0 24 24"><circle cx="8.5" cy="8.5" r="3.5"/><circle cx="15.5" cy="15.5" r="3.5"/><path d="M11 11l2 2"/></svg>',
- body:'<svg viewBox="0 0 24 24"><path d="M3 16v-3l2.2-4.6A2 2 0 0 1 7 7.2h10a2 2 0 0 1 1.8 1.2L21 13v3"/><path d="M3 16h18"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/></svg>',
- susp:'<svg viewBox="0 0 24 24"><path d="M12 2.5v3"/><path d="M8 5.5h8l-8 3h8l-8 3h8l-8 3h8l-8 3h8"/><path d="M12 19.5v2"/></svg>',
- whl:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v6.5M12 14.5V21M3 12h6.5M14.5 12H21"/></svg>'
+/* Fixed radar ranges. inv=true: a lower value plots further out (better). */
+const RANGES={
+  wt:{min:750,max:2500,inv:false},
+  hp:{min:90,max:1800,inv:false},
+  top:{min:115,max:500,inv:false},
+  acc:{min:0,max:25,inv:true},
+  gs:{min:0.2,max:0.5,inv:true}
 };
-const ICO_IMPORT='<svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>';
-const ICO_BACKUP='<svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 10a4 4 0 0 1 .5 8H7z"/><path d="M12 17v-6M9.5 13.5L12 11l2.5 2.5"/></svg>';
-const ICO_HOME='<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>';
-const SEC_TABS={stats:'Stats',eng:'Engine',drive:'Drive',body:'Body',susp:'Susp',whl:'Wheels'};
 
-// ================= FIELDS =================
+/* ---------- field schema ---------- */
 const N=(k,l,u,x={})=>({k,l,u,t:'n',...x});
 const FR=(k,l,u,x={})=>({k,l,u,t:'fr',...x});
 const S=(k,l,o,x={})=>({k,l,o,t:'s',...x});
@@ -245,733 +304,1317 @@ const pro=d=>['poF','poR'].some(k=>['Racing','Stretch'].includes(d[k]));
 const drvF=d=>elite(d)&&['AWD','FWD'].includes(d.dr);
 const drvR=d=>elite(d)&&['AWD','RWD'].includes(d.dr);
 const drvAny=d=>drvF(d)||drvR(d);
+
 const SEC=[
-{id:'stats',t:'Car overall stats',f:[N('wt','Weight','kg'),N('hp','Power','hp'),N('top','Top speed','speed'),S('su','Speed unit',['N/A','km/h','mph']),N('acc','Acceleration','value'),N('nos','Nitrous charge','game value')]},
-{id:'eng',t:'Engine',f:[X('en','Engine name'),N('ew','Weight','kg'),N('ed','Durability','game value'),N('tl','Torque low','Nm'),N('tm','Torque medium','Nm'),N('th','Torque high','Nm'),N('rev','Rev limiter','RPM'),S('tb','Turbine',['No','Yes']),N('tp','Turbine pressure','bar',{show:d=>d.tb==='Yes'}),N('pk','Peak RPM','RPM'),N('ei','Engine inertia ratio','game value')],
- p:['ECU','Turbo kit','Camshaft','Intake manifold','Nitro','Fuel system','Cylinder head','Engine block','Exhaust manifold','Exhaust']},
-{id:'drive',t:'Drivetrain',f:[X('tn','Transmission name'),S('tt2','Transmission tier',T),N('dw','Weight','kg'),N('dd','Durability','game value'),S('dr','Drive',['N/A','AWD','RWD','FWD']),N('dl','Drivetrain loss','%'),N('gs','Gear shifting speed','s'),N('ng','Number of gears','',{int:1}),N('fd','Final drive','game value'),{k:'g',t:'g',l:'Gear ratios'},N('lk','Differential locking','%'),
- FR('la','Lock acceleration','coef.',{show:drvAny,front:drvF,rear:drvR}),FR('ld','Lock deceleration','coef.',{show:drvAny,front:drvF,rear:drvR}),FR('pl','Preload','Nm',{show:drvAny,front:drvF,rear:drvR})],
- p:['Clutch','Differential','Transmission']},
-{id:'body',t:'Body',f:[N('bw','Weight','kg'),N('cm','Center of mass height','game value'),N('bd','Durability','game value'),N('ar','Air resistance','game value',{neg:1}),FR('df','Downforce','kg'),N('wd','Weight distribution','%'),N('gt','Gas tank','liters')],
- p:['Weight reduction','Gas tank','Front aero','Rear aero',['Body stage',STG]]},
-{id:'susp',t:'Suspension',f:[N('sw','Weight','kg'),N('sd','Durability','game value'),FR('sh','Spring height','mm',{neg:1}),FR('ss','Spring stiffness','kNm'),FR('st','Stabilizer stiffness','kNm'),FR('cb','Camber','deg',{neg:1}),N('cs','Caster angle','deg',{neg:1}),N('ak','Ackermann angle','deg',{neg:1}),N('sa','Steering angle','deg',{neg:1}),N('bf','Braking force','kNm'),N('bb','Front brake balance','%'),
- FR('d1','Damper slow bump','game value',{show:dmp}),FR('d2','Damper fast bump','game value',{show:dmp}),FR('d3','Damper slow rebound','game value',{show:dmp}),FR('d4','Damper fast rebound','game value',{show:dmp})],
- p:['Front arms','Rear arms','Front anti-roll bar','Rear anti-roll bar','Brake system','Front springs','Rear springs','Front dampers','Rear dampers']},
-{id:'whl',t:'Wheels',f:[N('wu','Durability','game value'),FR('ww','Width','mm'),FR('wp','Profile','mm'),SFR('po','Profile option',['None','Racing','Stretch']),SFR('pf','Profile offset',['-10','-5','0','+5','+10'],{show:pro}),FR('rd','Rim diameter','in'),FR('wg','Grip','%'),FR('wo','Wheel offset','cm',{neg:1}),FR('tpr','Tire pressure','bar'),S('tt','Tire type',['Street','Street+','Sport','Sport+','Racing','Racing+'])],
- p:['Spacers front','Spacers rear']}
+ {id:'stats',t:'Stats',long:'Car overall stats',f:[
+  N('wt','Weight','kg'),N('hp','Power','hp'),N('top','Top speed','speed'),S('su','Speed unit',['N/A','km/h','mph']),
+  N('acc','Acceleration','value'),N('nos','Nitrous charge','value')]},
+ {id:'eng',t:'Engine',long:'Engine',f:[
+  X('en','Engine name'),N('ew','Weight','kg'),N('ed','Durability','value'),
+  N('tl','Torque low','Nm'),N('tm','Torque medium','Nm'),N('th','Torque high','Nm'),
+  N('rev','Rev limiter','RPM'),S('tb','Turbine',['N/A','No','Yes']),
+  N('tp','Turbine pressure','bar',{show:d=>d.tb==='Yes'}),N('pk','Peak RPM','RPM'),N('ei','Engine inertia ratio','value')],
+  p:['ECU','Turbo kit','Camshaft','Intake manifold','Nitro','Fuel system','Cylinder head','Engine block','Exhaust manifold','Exhaust']},
+ {id:'drive',t:'Drivetrain',long:'Drivetrain',f:[
+  X('tn','Transmission name'),S('tt2','Transmission tier',TIERS),N('dw','Weight','kg'),N('dd','Durability','value'),
+  S('dr','Drive',['N/A','AWD','RWD','FWD']),N('dl','Drivetrain loss','%'),N('gs','Gear shifting speed','s'),
+  N('ng','Number of gears','',{int:1}),N('fd','Final drive','value'),{k:'g',t:'g',l:'Gear ratios'},
+  N('lk','Differential locking','%'),
+  FR('la','Lock acceleration','coef.',{show:drvAny,front:drvF,rear:drvR}),
+  FR('ld','Lock deceleration','coef.',{show:drvAny,front:drvF,rear:drvR}),
+  FR('pl','Preload','Nm',{show:drvAny,front:drvF,rear:drvR})],
+  p:['Clutch','Differential','Transmission']},
+ {id:'body',t:'Body',long:'Body',f:[
+  N('bw','Weight','kg'),N('cm','Center of mass height','value'),N('bd','Durability','value'),
+  N('ar','Air resistance','value',{neg:1}),FR('df','Downforce','kg'),N('wd','Weight distribution (front)','%'),N('gt','Gas tank','L')],
+  p:['Weight reduction','Gas tank','Front aero','Rear aero',['Body stage',STAGES]]},
+ {id:'susp',t:'Suspension',long:'Suspension',f:[
+  N('sw','Weight','kg'),N('sd','Durability','value'),FR('sh','Spring height','mm',{neg:1}),
+  FR('ss','Spring stiffness','kNm'),FR('st','Stabilizer stiffness','kNm'),FR('cb','Camber','deg',{neg:1}),
+  N('cs','Caster angle','deg',{neg:1}),N('ak','Ackermann angle','deg',{neg:1}),N('sa','Steering angle','deg',{neg:1}),
+  N('bf','Braking force','kNm'),N('bb','Front brake balance','%'),
+  FR('d1','Damper slow bump','value',{show:dmp}),FR('d2','Damper fast bump','value',{show:dmp}),
+  FR('d3','Damper slow rebound','value',{show:dmp}),FR('d4','Damper fast rebound','value',{show:dmp})],
+  p:['Front arms','Rear arms','Front anti-roll bar','Rear anti-roll bar','Brake system','Front springs','Rear springs','Front dampers','Rear dampers']},
+ {id:'whl',t:'Wheels',long:'Wheels',f:[
+  N('wu','Durability','value'),FR('ww','Width','mm'),FR('wp','Profile','mm'),
+  SFR('po','Profile option',['N/A','None','Racing','Stretch']),
+  SFR('pf','Profile offset',['N/A','-10','-5','0','+5','+10'],{show:pro}),
+  FR('rd','Rim diameter','in'),FR('wg','Grip','%'),FR('wo','Wheel offset','cm',{neg:1}),
+  FR('tpr','Tire pressure','bar'),S('tt','Tire type',['N/A','Street','Street+','Sport','Sport+','Racing','Racing+'],{tire:1})],
+  p:['Spacers front','Spacers rear']}
 ];
-const partF=p=>typeof p==='string'?{k:'p:'+p,l:p,t:'s',o:T}:{k:'p:'+p[0],l:p[0],t:'s',o:p[1]};
-const REG={cls:{t:'s',o:CLASSES}};
+const partDef=p=>typeof p==='string'?{k:'p:'+p,l:p,t:'s',o:TIERS,part:1}:{k:'p:'+p[0],l:p[0],t:'s',o:p[1],part:1};
+
+/* Valid keys and their rules, used to clean anything that comes from outside. */
+const REG=Object.create(null);
+REG.cls={t:'s',o:CLASSES};
 SEC.forEach(s=>{
- s.f.forEach(f=>{
-  if(f.t==='n')REG[f.k]={t:'n'};
-  else if(f.t==='fr'){REG[f.k+'F']={t:'n'};REG[f.k+'R']={t:'n'}}
-  else if(f.t==='s')REG[f.k]={t:'s',o:f.o};
-  else if(f.t==='sfr'){REG[f.k+'F']={t:'s',o:f.o};REG[f.k+'R']={t:'s',o:f.o}}
-  else if(f.t==='x')REG[f.k]={t:'x'};
-  else if(f.t==='g')for(let i=1;i<=10;i++)REG['g'+i]={t:'n'};
- });
- (s.p||[]).forEach(p=>{const f=partF(p);REG[f.k]={t:'s',o:f.o}});
+  s.f.forEach(f=>{
+    if(f.t==='n')REG[f.k]={t:'n'};
+    else if(f.t==='fr'){REG[f.k+'F']={t:'n'};REG[f.k+'R']={t:'n'}}
+    else if(f.t==='s')REG[f.k]={t:'s',o:f.o};
+    else if(f.t==='sfr'){REG[f.k+'F']={t:'s',o:f.o};REG[f.k+'R']={t:'s',o:f.o}}
+    else if(f.t==='x')REG[f.k]={t:'x'};
+    else if(f.t==='g')for(let i=1;i<=10;i++)REG['g'+i]={t:'n'};
+  });
+  (s.p||[]).forEach(p=>{const f=partDef(p);REG[f.k]={t:'s',o:f.o}});
 });
 
-// ================= HELPERS =================
+/* ---------- small helpers ---------- */
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const uid=()=>Math.random().toString(36).slice(2,9);
+const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-4);
 const num=v=>typeof v==='number'&&isFinite(v);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-const pwOf=d=>(num(d.hp)&&num(d.wt)&&d.wt>0)?d.hp/d.wt:null;
+const fx=(n,dp=0)=>num(n)?(+n.toFixed(dp)).toLocaleString('en-US',{minimumFractionDigits:dp,maximumFractionDigits:dp}):'—';
+const jclone=o=>JSON.parse(JSON.stringify(o));
+
+/* ---------- derived numbers ---------- */
+const isSet=v=>v!=null&&v!==''&&v!=='N/A';
+const hpPerKg=d=>(num(d.hp)&&num(d.wt)&&d.wt>0)?d.hp/d.wt:null;
 const topKmh=d=>num(d.top)?(d.su==='mph'?d.top*1.609344:d.top):null;
-const clsOf=t=>CLASSES.includes(t.cls)?t.cls:'C1';
-const hasDrive=d=>!!d.dr&&d.dr!=='N/A';
-const driveTxt=d=>hasDrive(d)?d.dr:'Not set';
+const gearsOf=d=>{const n=clamp(d.ng|0,0,10),a=[];for(let i=1;i<=n;i++)a.push(num(d['g'+i])?d['g'+i]:null);return a};
+const torqueOf=d=>[num(d.tl)?d.tl:null,num(d.tm)?d.tm:null,num(d.th)?d.th:null];
 const radarScore=(key,val)=>{const r=RANGES[key];if(!num(val))return null;const s=clamp((val-r.min)/(r.max-r.min),0,1)*100;return r.inv?100-s:s};
+const RADAR_AXES=[
+  {k:'wt',label:'Weight',sub:'lower = better',get:d=>d.wt},
+  {k:'hp',label:'Power',get:d=>d.hp},
+  {k:'top',label:'Top speed',get:topKmh},
+  {k:'acc',label:'Acceleration',sub:'lower = better',get:d=>d.acc},
+  {k:'gs',label:'Gear shift',sub:'lower = better',get:d=>d.gs}
+];
+const radarVals=d=>RADAR_AXES.map(a=>{const v=radarScore(a.k,a.get(d));return v==null?null:Math.round(v)});
 
-// ================= INPUTS =================
-const tierAttr=v=>TIERC[v]?` style="--tierc:${TIERC[v]}"`:'';
-const tierCls=v=>TIERC[v]?' tier':'';
-const TIRE={'Street':'#8e8e93','Street+':'#8e8e93','Sport':'#34c759','Sport+':'#34c759','Racing':'#bf5af2','Racing+':'#bf5af2'};
-const colourFor=(k,v)=>k==='tt'?(TIRE[v]||null):(TIERC[v]||null);
-const numIn=(k,v,neg)=>neg
- ?`<input type=text inputmode=decimal pattern="-?[0-9]*[.]?[0-9]*" data-k="${k}" data-neg=1 value="${E(v??'')}" placeholder="—">`
- :`<input type=number step=any inputmode=decimal min=0 data-k="${k}" value="${E(v??'')}" placeholder="—">`;
-const selIn=(k,o,v)=>`<select data-k="${k}">${o.map(x=>`<option${x===(v??o[0])?' selected':''}>${E(x)}</option>`).join('')}</select>`;
-function fld(f,d){
- if(f.show&&!f.show(d))return'';
- const u=f.u?`<span class=unit>${E(f.u)}</span>`:'';
- let c='',cls='',ta='';
- if(f.t==='n')c=numIn(f.k,d[f.k],f.neg)+u;
- else if(f.t==='fr'){
-  const fOn=f.front?f.front(d):true,rOn=f.rear?f.rear(d):true;
-  c=(fOn?`<span>F</span>${numIn(f.k+'F',d[f.k+'F'],f.neg)}`:'')+(rOn?`<span>R</span>${numIn(f.k+'R',d[f.k+'R'],f.neg)}`:'');
-  if(!c)return'';
-  c+=u;
- }
- else if(f.t==='s'){c=selIn(f.k,f.o,d[f.k])+u;if(f.o===T){cls=tierCls(d[f.k]);ta=tierAttr(d[f.k])}else if(f.k==='tt'){const col=colourFor('tt',d.tt);cls=col?' tier':'';ta=col?` style="--tierc:${col}"`:''}}
- else if(f.t==='sfr')c=`<span>F</span>${selIn(f.k+'F',f.o,d[f.k+'F'])}<span>R</span>${selIn(f.k+'R',f.o,d[f.k+'R'])}`;
- else if(f.t==='x')c=`<input type=text data-k="${f.k}" data-txt=1 maxlength=60 value="${E(d[f.k]||'')}" style="width:100%;text-align:left">`;
- else if(f.t==='g'){const n=Math.min(10,Math.max(0,d.ng|0));cls=' gearrow';c=n?`<div class=gears>${Array.from({length:n},(_,i)=>`<div class=gc><small>Gear ${i+1}</small>${numIn('g'+(i+1),d['g'+(i+1)])}</div>`).join('')}</div>`:'<small>Set number of gears first</small>'}
- const rowH=`<div class="row${cls}"${ta}><label>${E(f.l)}</label><div class=in>${c}</div></div>`;
- return f.k==='wd'?rowH+wdBox(d.wd):rowH;
-}
-function partRow(p,d){const f=partF(p);const v=d[f.k]||'N/A';
- return`<div class="row${tierCls(v)}"${tierAttr(v)}><label>${E(f.l)}</label><div class=in>${selIn(f.k,f.o,v)}</div></div>`}
-
-// ================= COMPLETION =================
-function filled(s,d){
- let n=0,t=0;
- s.f.forEach(f=>{if(f.show&&!f.show(d))return;
-  if(f.t==='n'){t++;if(num(d[f.k]))n++}
-  else if(f.t==='fr'){const fo=f.front?f.front(d):true,ro=f.rear?f.rear(d):true;if(fo){t++;if(num(d[f.k+'F']))n++}if(ro){t++;if(num(d[f.k+'R']))n++}}
-  else if(f.t==='x'){t++;if(d[f.k])n++}
-  else if(f.t==='s'){t++;if(d[f.k]&&d[f.k]!=='N/A')n++}
-  else if(f.t==='sfr'){t+=2;if(d[f.k+'F'])n++;if(d[f.k+'R'])n++}
-  else if(f.t==='g'){const k=Math.min(10,d.ng|0);t+=k;for(let i=1;i<=k;i++)if(num(d['g'+i]))n++}
- });
- (s.p||[]).forEach(p=>{t++;if(d[partF(p).k]&&d[partF(p).k]!=='N/A')n++});
- return{n,t};
+/* ---------- completion ---------- */
+function filled(sec,d){
+  let n=0,t=0;
+  sec.f.forEach(f=>{
+    if(f.show&&!f.show(d))return;
+    if(f.t==='n'){t++;if(num(d[f.k]))n++}
+    else if(f.t==='fr'){
+      const fo=f.front?f.front(d):true,ro=f.rear?f.rear(d):true;
+      if(fo){t++;if(num(d[f.k+'F']))n++}
+      if(ro){t++;if(num(d[f.k+'R']))n++}
+    }
+    else if(f.t==='x'){t++;if(d[f.k])n++}
+    else if(f.t==='s'){t++;if(isSet(d[f.k]))n++}
+    else if(f.t==='sfr'){t+=2;if(isSet(d[f.k+'F']))n++;if(isSet(d[f.k+'R']))n++}
+    else if(f.t==='g'){const k=clamp(d.ng|0,0,10);t+=k;for(let i=1;i<=k;i++)if(num(d['g'+i]))n++}
+  });
+  (sec.p||[]).forEach(p=>{t++;if(isSet(d[partDef(p).k]))n++});
+  return{n,t};
 }
 function completion(d){let n=0,t=0;SEC.forEach(s=>{const b=filled(s,d);n+=b.n;t+=b.t});return t?n/t:0}
-function ringSvg(pct){const c=2*Math.PI*16;return`<svg class=ring viewBox="0 0 38 38"><circle cx=19 cy=19 r=16 fill=none stroke="color-mix(in srgb,var(--mu2) 35%,transparent)" stroke-width=4></circle><circle cx=19 cy=19 r=16 fill=none stroke="var(--acc)" stroke-width=4 stroke-linecap=round stroke-dasharray="${(pct*c).toFixed(2)} ${c.toFixed(2)}" transform="rotate(-90 19 19)"></circle><text x=19 y=22 text-anchor=middle>${Math.round(pct*100)}%</text></svg>`}
 
-// ================= IMPORT / EXPORT =================
-function clean(t){
- if(!t||typeof t!=='object'||!t.d||typeof t.d!=='object'||Array.isArray(t.d))return null;
- const d={};
- for(const k of Object.keys(t.d)){
-  const r=REG[k],v=t.d[k];if(!r)continue;
-  if(r.t==='n'&&num(v))d[k]=v;
-  else if(r.t==='s'&&r.o.includes(v))d[k]=v;
-  else if(r.t==='x'&&typeof v==='string')d[k]=v.slice(0,60);
- }
- const tags=Array.isArray(t.tags)?t.tags.filter(x=>TAGS.includes(x)):[];
- return{id:uid(),name:String(t.name||'Imported tune').slice(0,80),car:String(t.car||'').slice(0,80),cls:CLASSES.includes(t.cls)?t.cls:'C1',tags,d,up:Date.now(),hist:[]};
+/* ==========================================================================
+   Data model:  DB = { v, cars:[ car ], prefs, recent }
+   car  = { id, name, note, activeId, up, tunes:[ tune ] }
+   tune = { id, name, cls, tags, d, notes, log:[], hist:[], up, created }
+   ========================================================================== */
+const blankDB=()=>({v:3,cars:[],prefs:{theme:'system',sort:'recent'},recent:[]});
+function cleanD(d){
+  const out={};
+  for(const k of Object.keys(d||{})){
+    const r=REG[k];if(!r)continue;const v=d[k];
+    if(r.t==='n'&&num(v))out[k]=v;
+    else if(r.t==='s'&&r.o.includes(v))out[k]=v;
+    else if(r.t==='x'&&typeof v==='string')out[k]=v.slice(0,60);
+  }
+  return out;
 }
-const enc=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-const dec=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0))))};
-function parse(s){
- s=String(s).trim();const i=s.indexOf('#t=');if(i>=0)s=s.slice(i+3);
- let o;try{o=s[0]==='{'||s[0]==='['?JSON.parse(s):dec(s)}catch(e){return[]}
- const a=Array.isArray(o)?o:o&&Array.isArray(o.tunes)?o.tunes:[o];
- return a.map(clean).filter(Boolean);
+const cleanLog=l=>(l&&typeof l==='object')?{id:String(l.id||uid()),t:num(l.t)?l.t:Date.now(),title:String(l.title||'').slice(0,80),result:String(l.result||'').slice(0,40),note:String(l.note||'').slice(0,300)}:null;
+function newTune(o={}){
+  const now=Date.now();
+  return{
+    id:o.id||uid(),
+    name:String(o.name||'Untitled tune').slice(0,60),
+    cls:CLASSES.includes(o.cls)?o.cls:'C1',
+    tags:Array.isArray(o.tags)?o.tags.filter(t=>TAGS.includes(t)):[],
+    d:cleanD(o.d),
+    notes:typeof o.notes==='string'?o.notes.slice(0,2000):'',
+    log:Array.isArray(o.log)?o.log.map(cleanLog).filter(Boolean).slice(0,200):[],
+    hist:Array.isArray(o.hist)?o.hist.filter(h=>h&&typeof h==='object').slice(0,SNAP_MAX).map(h=>({t:num(h.t)?h.t:now,name:String(h.name||''),cls:CLASSES.includes(h.cls)?h.cls:'C1',tags:Array.isArray(h.tags)?h.tags.filter(t=>TAGS.includes(t)):[],d:cleanD(h.d),notes:typeof h.notes==='string'?h.notes:''})):[],
+    up:num(o.up)?o.up:now,
+    created:num(o.created)?o.created:now
+  };
 }
-const strip=t=>({v:2,name:t.name,car:t.car,cls:clsOf(t),tags:t.tags||[],d:t.d});
+function newCar(name,o={}){
+  return{id:o.id||uid(),name:String(name||'Untitled car').trim().slice(0,60)||'Untitled car',note:typeof o.note==='string'?o.note.slice(0,300):'',activeId:o.activeId||null,up:num(o.up)?o.up:Date.now(),tunes:[]};
+}
+function normalizeDB(x){
+  const db=blankDB();
+  if(!x||typeof x!=='object')return db;
+  if(x.prefs&&typeof x.prefs==='object'){
+    if(['system','light','dark'].includes(x.prefs.theme))db.prefs.theme=x.prefs.theme;
+    if(['recent','name','tunes'].includes(x.prefs.sort))db.prefs.sort=x.prefs.sort;
+  }
+  (Array.isArray(x.cars)?x.cars:[]).forEach(c=>{
+    if(!c||typeof c!=='object')return;
+    const car=newCar(c.name,c);
+    car.tunes=(Array.isArray(c.tunes)?c.tunes:[]).map(t=>newTune(t));
+    if(!car.tunes.some(t=>t.id===car.activeId))car.activeId=null;
+    db.cars.push(car);
+  });
+  db.recent=(Array.isArray(x.recent)?x.recent:[]).filter(r=>r&&typeof r.car==='string'&&typeof r.tune==='string').slice(0,6);
+  return db;
+}
+/* Convert the previous app's storage (flat list of tunes with a car name). */
+function fromLegacy(old){
+  const byName=new Map(),cars=[];
+  (old&&Array.isArray(old.tunes)?old.tunes:[]).forEach(t=>{
+    if(!t||typeof t!=='object')return;
+    const cname=String(t.car||'').trim()||'Unnamed car',key=cname.toLowerCase();
+    let car=byName.get(key);
+    if(!car){car=newCar(cname);byName.set(key,car);cars.push(car)}
+    const d=Object.assign({},t.d);delete d.et;
+    const tn=newTune({name:t.name,cls:t.cls,tags:t.tags,d,up:t.up,hist:Array.isArray(t.hist)?t.hist.map(h=>Object.assign({},h,{d:Object.assign({},h&&h.d)})):[]});
+    car.tunes.push(tn);
+  });
+  cars.forEach(c=>{
+    c.tunes.sort((a,b)=>b.up-a.up);
+    if(c.tunes.length)c.activeId=c.tunes[0].id;
+    c.up=c.tunes.reduce((m,t)=>Math.max(m,t.up),0)||Date.now();
+  });
+  return cars;
+}
+function loadDB(store){
+  let raw=null;
+  try{raw=store.getItem(KEY)}catch(e){}
+  if(raw){try{return normalizeDB(JSON.parse(raw))}catch(e){}}
+  const db=blankDB();
+  let old=null;
+  try{old=store.getItem(OLD_KEY)}catch(e){}
+  if(old){
+    try{
+      db.cars=fromLegacy(JSON.parse(old));
+      db.migrated=db.cars.reduce((n,c)=>n+c.tunes.length,0);
+    }catch(e){}
+  }
+  return db;
+}
+function saveDB(store,db){
+  try{const c=Object.assign({},db);delete c.migrated;store.setItem(KEY,JSON.stringify(c));return true}catch(e){return false}
+}
 
-// ================= COMPARE DATA =================
-function flat(t){
- const m=new Map();
- SEC.forEach(s=>s.f.forEach(f=>{
-  if(f.show&&!f.show(t.d))return;
-  if(f.k==='gs')return;
-  const L=s.t+' · '+f.l;
-  if(f.t==='n')m.set(L,{u:f.u||'',v:t.d[f.k]});
-  else if(f.t==='fr'){m.set(L+' F',{u:f.u||'',v:t.d[f.k+'F']});m.set(L+' R',{u:f.u||'',v:t.d[f.k+'R']})}
-  else if(f.t==='s'&&f.k==='dr')m.set(s.t+' · Drive',{u:'',v:hasDrive(t.d)?t.d.dr:null,text:true});
-  else if(f.t==='g'){const n=Math.min(10,t.d.ng|0);const arr=[];for(let i=1;i<=n;i++)arr.push(num(t.d['g'+i])?t.d['g'+i]:null);if(arr.some(x=>x!=null))m.set(s.t+' · Gear ratios',{u:'ratio',v:arr,multi:true})}
- }));
- const pw=pwOf(t.d);if(pw!=null)m.set('Overview · Power-to-weight',{u:'hp/kg',v:pw});
- return m;
+/* ---------- operations ---------- */
+const findCar=(db,id)=>db.cars.find(c=>c.id===id)||null;
+const findTune=(car,id)=>car?car.tunes.find(t=>t.id===id)||null:null;
+const carByName=(db,name)=>{const k=String(name||'').trim().toLowerCase();return db.cars.find(c=>c.name.trim().toLowerCase()===k)||null};
+function addCar(db,name){const c=newCar(name);db.cars.unshift(c);return c}
+function addTune(car,o={},from=null){
+  const t=newTune({name:o.name,cls:o.cls||(from&&from.cls),tags:from?from.tags.slice():o.tags,d:from?jclone(from.d):{}});
+  if(from&&!o.name)t.name=from.name+' copy';
+  car.tunes.unshift(t);
+  if(!car.activeId)car.activeId=t.id;
+  car.up=Date.now();
+  return t;
 }
-function compareRows(a,b){
- const fa=flat(a),fb=flat(b),keys=new Set([...fa.keys(),...fb.keys()]),rows=[];
- keys.forEach(k=>{const x=fa.get(k),y=fb.get(k);
-  const isText=(x&&x.text)||(y&&y.text);
-  const pick=z=>!z?null:(z.multi?(z.v||null):z.text?(z.v||null):(num(z.v)?z.v:null));
-  const va=pick(x),vb=pick(y);
-  if(va==null&&vb==null)return;
-  rows.push({label:k,unit:(x||y).u||'value',a:va,b:vb,text:!!isText,multi:!!((x&&x.multi)||(y&&y.multi))})});
- return rows;
+function removeTune(car,id){
+  const idx=car.tunes.findIndex(t=>t.id===id);if(idx<0)return null;
+  const [tune]=car.tunes.splice(idx,1);
+  const wasActive=car.activeId===id;
+  if(wasActive)car.activeId=car.tunes[0]?car.tunes[0].id:null;
+  return{tune,idx,wasActive};
 }
-const CMP_GROUPS=['Engine','Drivetrain','Body','Suspension','Wheels','Overview'];
-function groupOf(label){if(label.startsWith('Overview'))return 'Overview';return label.split(' · ')[0]}
-const groupKey=g=>g==='Car overall stats'?'Stats':g;
-function metricName(label){return label.split(' · ').pop()}
-// Front and rear pairs become one tick that selects both sides
-function pickItems(rows){
- const labels=new Set(rows.map(r=>r.label)),out=[],done=new Set();
- rows.forEach(r=>{
-  if(done.has(r.label))return;
-  if(r.label.endsWith(' F')&&labels.has(r.label.slice(0,-2)+' R')){
-   const base=r.label.slice(0,-2),R=base+' R';done.add(r.label);done.add(R);
-   out.push({name:metricName(base),members:[r.label,R]});return}
-  if(r.label.endsWith(' R')&&labels.has(r.label.slice(0,-2)+' F'))return;
-  done.add(r.label);out.push({name:metricName(r.label),members:[r.label]});
- });
- return out;
-}
-
-// ================= STATE =================
-const $=id=>document.getElementById(id),app=$('app'),tabs=$('tabs');
-const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}}};
-function loadDB(){let x;try{x=JSON.parse(ls.get('cxt'))}catch(e){x=null}
- if(!x||!Array.isArray(x.tunes))x={tunes:[]};
- x.tunes=x.tunes.map(t=>{const o={hist:[],up:0,tags:[],cls:'C1',...t};if(o.d)delete o.d.et;return o});
- x.recent=Array.isArray(x.recent)?x.recent:[];return x}
-let DB=loadDB();
-let cur=null,view='list',charts=[],activeSec='stats',q='',cA='',cB='',undo=null;
-let cmpStage='pick',cmpTab='Engine',cmpPending=new Set(),cmpApplied=new Set();
-let filt={sort:'recent',drive:'',cls:'',tag:''};
-let selMode=false,selSet=new Set(),pressT=null,suppress=false;
-let th=ls.get('cxth')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
-function applyTheme(){document.documentElement.dataset.theme=th;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=th==='dark'?'#051F20':'#DBF0DD'}
-const find=id=>DB.tunes.find(t=>t.id===id);
-
-// ================= SAVE / STATUS =================
-let savedT;
-function setStatus(txt){const s=$('saved');if(s)s.textContent=txt}
-function save(){
- setStatus('Saving…');
- const raw=JSON.stringify(DB);
- if(raw.length>4.5e6){toast('Storage nearly full. Clear old snapshots?',{a:'prune',l:'Clear'})}
- const ok=ls.set('cxt',raw);
- if(!ok){setStatus('');toast('Could not save: storage blocked or full');return false}
- clearTimeout(savedT);
- savedT=setTimeout(()=>{setStatus('Saved');savedT=setTimeout(()=>setStatus(''),1800)},250);
- return true;
+function removeCar(db,id){
+  const idx=db.cars.findIndex(c=>c.id===id);if(idx<0)return null;
+  const [car]=db.cars.splice(idx,1);
+  db.recent=db.recent.filter(r=>r.car!==id);
+  return{car,idx};
 }
 function snapshot(t,force){
- if(!t)return;const last=(t.hist||[])[0];
- if(!force&&last&&Date.now()-last.t<SNAP_GAP)return;
- const snap={t:Date.now(),name:t.name,car:t.car,cls:clsOf(t),tags:[...(t.tags||[])],d:JSON.parse(JSON.stringify(t.d))};
- t.hist=[snap,...(t.hist||[])].slice(0,SNAP_MAX);
+  if(!t)return false;
+  const last=t.hist[0];
+  if(!force&&last&&Date.now()-last.t<SNAP_GAP)return false;
+  t.hist.unshift({t:Date.now(),name:t.name,cls:t.cls,tags:t.tags.slice(),d:jclone(t.d),notes:t.notes});
+  if(t.hist.length>SNAP_MAX)t.hist.length=SNAP_MAX;
+  return true;
 }
-function touchRecent(id){DB.recent=[id,...DB.recent.filter(x=>x!==id)].slice(0,3)}
-function toast(m,action){const t=$('toast');t.innerHTML=E(m)+(action?` <button class=ghost data-a=${action.a} style="min-height:auto;padding:0 0 0 8px;pointer-events:auto">${action.l}</button>`:'');t.className='on';clearTimeout(toast.h);toast.h=setTimeout(()=>t.className='',action?5000:2200)}
-function modal(h){let m=$('md');if(!m){m=document.createElement('div');m.id='md';document.body.append(m)}m.innerHTML=`<div class="sheet glass">${h}<div class=acts><button data-a=close style="flex:1">Done</button></div></div>`}
-const hdr=(left,title,right='',always=false)=>`<header>${left}<button class=gicon data-a=back aria-label="Go to Garage" title="Garage">${ICO_HOME}</button><h1 id=ttl class="${always?'always':''}">${E(title)}</h1><span id=saved class=saved></span>${right}<button class=ghost data-a=theme>${th==='dark'?'Light':'Dark'}</button></header>`;
+function restoreSnapshot(t,i){
+  const h=t.hist[i];if(!h)return false;
+  snapshot(t,true);
+  t.name=h.name;t.cls=h.cls;t.tags=h.tags.slice();t.d=jclone(h.d);t.notes=h.notes||'';t.up=Date.now();
+  return true;
+}
+function touchRecent(db,carId,tuneId){
+  db.recent=[{car:carId,tune:tuneId},...db.recent.filter(r=>!(r.car===carId&&r.tune===tuneId))].slice(0,6);
+}
+const allTunes=db=>db.cars.flatMap(c=>c.tunes.map(t=>({car:c,tune:t})));
+const activeTune=car=>findTune(car,car.activeId)||car.tunes[0]||null;
 
-// ================= DASHBOARD =================
-function tuneMatches(t){
- if(q&&!fuzzyHit(t,q))return false;
- if(filt.drive&&t.d.dr!==filt.drive)return false;
- if(filt.cls&&clsOf(t)!==filt.cls)return false;
- if(filt.tag&&!(t.tags||[]).includes(filt.tag))return false;
- return true;
+/* ---------- fuzzy search (names, classes, tags, engine/transmission, part names; never values or tier words) ---------- */
+function lev(a,b){
+  const m=a.length,n=b.length;let prev=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}
+  return prev[n];
 }
-function lev(a,b){const m=a.length,n=b.length;let prev=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}return prev[n]}
-function fuzzyHit(t,query){
- const words=[t.name,t.car,t.cls,...(t.tags||[]),t.d.dr&&t.d.dr!=='N/A'?t.d.dr:'',t.d.en||'',t.d.tn||''];
- // part names, but never the tier word itself
- Object.keys(t.d).forEach(k=>{if(k.startsWith('p:')&&t.d[k]&&t.d[k]!=='N/A')words.push(k.slice(2))});
- const text=words.filter(Boolean).join(' ').toLowerCase().replace(/[^a-z0-9+ ]+/g,' ');
- const toks=text.split(/\s+/).filter(Boolean);
- return query.toLowerCase().split(/\s+/).filter(Boolean).every(term=>{
-  if(/^\d+(\.\d+)?$/.test(term))return false; // numbers are values, not search terms
+function termHit(text,toks,term){
+  if(/^\d+(\.\d+)?$/.test(term))return false;
   if(text.includes(term))return true;
   const tol=term.length>5?2:(term.length>3?1:0);
-  return toks.some(w=>w.startsWith(term)||lev(w.slice(0,term.length+1),term)<=tol)
- });
+  return toks.some(w=>w.startsWith(term)||lev(w.slice(0,term.length+1),term)<=tol);
 }
-function sortTunes(arr){
- const a=[...arr];
- if(filt.sort==='pw')a.sort((x,y)=>(pwOf(y.d)??-1)-(pwOf(x.d)??-1));
- else if(filt.sort==='top')a.sort((x,y)=>(topKmh(y.d)??-1)-(topKmh(x.d)??-1));
- else if(filt.sort==='acc')a.sort((x,y)=>(num(x.d.acc)?x.d.acc:1e9)-(num(y.d.acc)?y.d.acc:1e9));
- else if(filt.sort==='class')a.sort((x,y)=>CLASSES.indexOf(clsOf(x))-CLASSES.indexOf(clsOf(y)));
- else a.sort((x,y)=>(y.up||0)-(x.up||0));
- return a;
+function haystack(words){
+  const text=words.filter(Boolean).join(' ').toLowerCase().replace(/[^a-z0-9+ ]+/g,' ');
+  return{text,toks:text.split(/\s+/).filter(Boolean)};
 }
-function tileHtml(t){
- const cls=clsOf(t),pw=pwOf(t.d),pct=completion(t.d);
- return`<div class="tile${selMode?' sel':''}" data-a=open data-id=${t.id}>${selMode?`<span class="tick${selSet.has(t.id)?' on':''}"></span>`:''}
-  <div class=top><span class=badge style="background:${CCOL[cls]}">${cls}</span>${ringSvg(pct)}</div>
-  <div class=car>${E(t.car||'No car set')}</div>
-  <div class=nm>${E(t.name)}</div>
-  <div class=meta>${pw!=null?pw.toFixed(3)+' hp/kg':'— hp/kg'} · ${E(driveTxt(t.d))} · ${E(t.d.en||'No engine')}</div>
-  ${(t.tags||[]).length?`<div class=tags>${t.tags.map(x=>`<span class=tag>${x}</span>`).join('')}</div>`:''}
- </div>`}
-function recentHtml(t){return`<div class="tile recent" data-a=open data-id=${t.id}><span class=badge style="background:${CCOL[clsOf(t)]};align-self:flex-start">${clsOf(t)}</span><div class=car>${E(t.car||'No car set')}</div><div class=nm>${E(t.name)}</div></div>`}
-const activeFilters=()=>['drive','cls','tag'].filter(g=>filt[g]);
-function renderList(){
- destroyCharts();view='list';tabs.innerHTML='';document.body.classList.remove('hasbar');
- const all=DB.tunes;
- const bestPw=all.reduce((m,t)=>{const p=pwOf(t.d);return p!=null&&(m==null||p>m.v)?{v:p,t}:m},null);
- const fast=all.reduce((m,t)=>{const k=topKmh(t.d);return k!=null&&(m==null||k>m.v)?{v:k,t}:m},null);
- const recent=DB.recent.map(find).filter(Boolean);
- const list=sortTunes(all.filter(tuneMatches));
- const act=activeFilters();
- const nAct=act.length+(filt.sort!=='recent'?1:0);
- const sum=all.length?`${all.length} tune${all.length>1?'s':''}${bestPw?' · best '+bestPw.v.toFixed(3)+' hp/kg':''}${fast?' · top '+Math.round(fast.v)+' km/h':''}`:'Add your first tune';
- app.innerHTML=hdr('','Garage','',false)+`<div class=wrap>
-  <div id=ptr>Pull to refresh…</div>
-  <h2 class=large>Garage</h2>
-  <div class=topline>
-   <input id=q type=search placeholder="Search tunes, cars, drive, parts" value="${E(q)}">
-   <button class=fbtn data-a=openfilters>Filters${nAct?`<i>${nAct}</i>`:''}</button>
-  </div>
-  <div class=sumline>${E(sum)}</div>
-  ${act.length?`<div class=active>${act.map(g=>`<button class="chip on" data-a=unfilter data-g=${g}>${E(filt[g])} ×</button>`).join('')}<button class=chip data-a=resetfilt>Clear all</button></div>`:''}
-  ${recent.length&&!q&&!act.length?`<h3>Recent</h3><div class=hrow>${recent.map(recentHtml).join('')}</div>`:''}
-  <div class=acts><button class=p data-a=new>New tune</button><button data-a=compare>Compare</button><button class=ico data-a=import aria-label="Import tune" title="Import">${ICO_IMPORT}</button><button class=ico data-a=backup aria-label="Back up all tunes" title="Back up all">${ICO_BACKUP}</button></div>
-  <div id=lst class=grid style="margin-top:4px">${list.length?list.map(tileHtml).join(''):`<p class=mu style="grid-column:1/-1">${all.length?'No tunes match these filters.':'No tunes yet. Tap "New tune" to start your first setup.'}</p>`}</div>
- </div>`;
- if(selMode)app.insertAdjacentHTML('beforeend',selBarHtml());
- window.onscroll=()=>{const t=$('ttl');if(view!=='list'||!t)return;t.classList.toggle('show',scrollY>70)};
+function tuneWords(car,t){
+  const w=[car.name,t.name,t.cls,...t.tags,isSet(t.d.dr)?t.d.dr:'',t.d.en||'',t.d.tn||''];
+  Object.keys(t.d).forEach(k=>{if(k.startsWith('p:')&&isSet(t.d[k]))w.push(k.slice(2))});
+  return w;
 }
-function openFilters(){
- const chip=(grp,val,label)=>`<button class="chip ${filt[grp]===val?'on':''}" data-a=filter data-g=${grp} data-v="${E(val)}">${E(label)}</button>`;
- const n=DB.tunes.filter(tuneMatches).length;
- modal(`<b style="font-size:17px">Filters & sort</b><p class=mu style="font-size:13px;margin:4px 0 0">${n} of ${DB.tunes.length} tunes shown</p>
-  <h3>Sort</h3><div class="chips wrapx">${chip('sort','recent','Recent')}${chip('sort','pw','Power-to-weight (highest first)')}${chip('sort','top','Top speed (highest first)')}${chip('sort','acc','Acceleration (fastest first)')}${chip('sort','class','Class (C1 to CS+)')}</div>
-  <h3>Drive</h3><div class="chips wrapx">${chip('drive','','All')}${['AWD','RWD','FWD'].map(v=>chip('drive',v,v)).join('')}</div>
-  <h3>Class</h3><div class="chips wrapx">${chip('cls','','All')}${CLASSES.map(c=>chip('cls',c,c)).join('')}</div>
-  <h3>Tag</h3><div class="chips wrapx">${chip('tag','','All')}${TAGS.map(x=>chip('tag',x,x)).join('')}</div>
-  <div class=acts><button data-a=resetfilt>Reset all</button></div>`);
+function matchQuery(words,q){
+  const {text,toks}=haystack(words);
+  const terms=q.toLowerCase().split(/\s+/).filter(Boolean);
+  return terms.length>0&&terms.every(term=>termHit(text,toks,term));
 }
-// Press and hold a tile to start selecting; tap others to add them
-function selBarHtml(){const n=selSet.size;return `<div class=applybar><div class=info><b>${n}</b> selected</div><button data-a=selcancel>Cancel</button><button data-a=selshare ${n?'':'disabled'}>Share</button><button class=danger data-a=seldel ${n?'':'disabled'}>Delete</button></div>`}
-document.addEventListener('pointerdown',e=>{
- const t=e.target.closest&&e.target.closest('.tile[data-id]');
- suppress=false;clearTimeout(pressT);
- if(!t||view!=='list')return;
- const id=t.dataset.id;
- pressT=setTimeout(()=>{suppress=true;selMode=true;selSet.add(id);renderList();if(navigator.vibrate)navigator.vibrate(15)},500);
-},{passive:true});
-['pointerup','pointercancel','pointerleave','pointermove'].forEach(ev=>document.addEventListener(ev,()=>clearTimeout(pressT),{passive:true}));
-// Pull to refresh (top of the dashboard only)
-let pY=null,pDy=0;
-document.addEventListener('touchstart',e=>{if(view==='list'&&scrollY===0)pY=e.touches[0].clientY;else pY=null},{passive:true});
-document.addEventListener('touchmove',e=>{if(pY==null)return;pDy=e.touches[0].clientY-pY;const p=$('ptr');if(p&&pDy>0){p.style.height=Math.min(pDy*.5,60)+'px';p.textContent=pDy>90?'Release to refresh':'Pull to refresh…'}},{passive:true});
-document.addEventListener('touchend',()=>{if(pY==null)return;const p=$('ptr');if(p)p.style.height='0';
- if(pDy>90){DB=loadDB();renderList();toast('Refreshed')}pY=null;pDy=0});
-
-// ================= EDITOR =================
-function summaryHtml(t){
- const d=t.d,pw=pwOf(d);
- return `<div class=summary id=sumbox>
-  <div class=stat><small>Power</small><b>${num(d.hp)?d.hp+' hp':'—'}</b></div>
-  <div class=stat><small>Weight</small><b>${num(d.wt)?d.wt+' kg':'—'}</b></div>
-  <div class=stat><small>Power-to-weight</small><b>${pw!=null?pw.toFixed(3)+' hp/kg':'—'}</b></div>
-  <div class=stat><small>Drive</small><b>${E(driveTxt(d))}</b></div>
- </div>`}
-function tabsHtml(){
- return SEC.map(s=>`<button data-a=jump data-s=${s.id} class="${activeSec===s.id?'on':''}" aria-current="${activeSec===s.id?'true':'false'}"><i>${ICONS[s.id]}</i>${SEC_TABS[s.id]}</button>`).join('');
+function search(db,q){
+  const cars=[],tunes=[];
+  db.cars.forEach(c=>{
+    const carHit=matchQuery([c.name,c.note],q);
+    if(carHit)cars.push(c);
+    c.tunes.forEach(t=>{if(matchQuery(tuneWords(c,t),q))tunes.push({car:c,tune:t})});
+  });
+  return{cars,tunes};
 }
-function renderEdit(){
- destroyCharts();view='edit';
- const cls=clsOf(cur);
- let h=hdr('<button class=ghost data-a=back>‹ Garage</button>',cur.name||'Tune','',true);
- h+=`<div class=wrap>
-  <div class=card>
-   <label class=lbl>Tune name</label><input class=field data-r=name value="${E(cur.name)}">
-   <label class=lbl>Car</label><input class=field data-r=car value="${E(cur.car)}">
-   <label class=lbl>Class</label><select class=field data-r=cls>${CLASSES.map(c=>`<option${c===cls?' selected':''}>${c}</option>`).join('')}</select>
-   <label class=lbl>Tags</label><div class="chips wrapx" style="padding:0">${TAGS.map(x=>`<button class="chip ${(cur.tags||[]).includes(x)?'on':''}" data-a=tag data-tag=${x}>${x}</button>`).join('')}</div>
-   <div id=sumbox>${summaryHtml(cur)}</div>
-   <div class=acts><button data-a=share data-id=${cur.id}>Share</button><button data-a=history>History (${(cur.hist||[]).length})</button></div>
-  </div>`;
- SEC.forEach(s=>{const b=filled(s,cur.d);
-  h+=`<details data-s=${s.id} id=sec-${s.id}${activeSec===s.id?' open':''}><summary>${s.t}<span class=cnt>${b.n}/${b.t}</span></summary><div class=sec>${s.p?'<h4 class=ph>Parts</h4>'+s.p.map(p=>partRow(p,cur.d)).join(''):''}${s.f.map(f=>fld(f,cur.d)).join('')}</div></details>`;
- });
- app.innerHTML=h+'</div>';
- tabs.innerHTML=tabsHtml();
-}
-// One section open at a time; the matching tab is highlighted
-function setActive(id){
- activeSec=id;
- SEC.forEach(s=>{const d=$('sec-'+s.id);if(d&&d.open!==(s.id===id))d.open=(s.id===id)});
- tabs.querySelectorAll('button').forEach(b=>{const on=b.dataset.s===id;b.classList.toggle('on',on);b.setAttribute('aria-current',on?'true':'false')});
+function sortCars(db,mode){
+  const a=db.cars.slice();
+  if(mode==='name')a.sort((x,y)=>x.name.localeCompare(y.name));
+  else if(mode==='tunes')a.sort((x,y)=>y.tunes.length-x.tunes.length||x.name.localeCompare(y.name));
+  else a.sort((x,y)=>y.up-x.up);
+  return a;
 }
 
-// ================= COMPARE =================
-function renderCmp(){
- destroyCharts();view='cmp';tabs.innerHTML='';
- document.body.classList.toggle('hasbar',cmpStage==='pick');
- if(DB.tunes.length<2){
-  app.innerHTML=hdr('<button class=ghost data-a=back>‹ Garage</button>','Compare','',true)+`<div class=wrap><p class=mu>You need at least two tunes to compare.</p></div>`;
-  return;
- }
- if(!find(cA))cA=DB.tunes[0].id;if(!find(cB)||cB===cA)cB=DB.tunes.find(t=>t.id!==cA).id;
- const a=find(cA),b=find(cB);
- const opt=(id)=>DB.tunes.map(t=>`<option value=${t.id}${t.id===id?' selected':''}>${E(t.name)}</option>`).join('');
- const picker=`<div class=card><div class=acts><select data-c=a aria-label="Tune A" style="flex:1">${opt(cA)}</select><select data-c=b aria-label="Tune B" style="flex:1">${opt(cB)}</select></div>
-   <div class=mu style="font-size:13px"><span style="color:var(--a)">■</span> ${E(a.name)} &nbsp; <span style="color:var(--b)">■</span> ${E(b.name)}</div></div>`;
- let body='';
- if(cmpStage==='pick'){
-  const rows=compareRows(a,b);
-  const count=g=>rows.filter(r=>groupOf(r.label)===g&&cmpPending.has(r.label)).length;
-  const tabsBar=`<div class=ctabs>${CMP_GROUPS.map(g=>{const n=rows.filter(r=>groupOf(r.label)===g).length;if(!n)return'';return `<button class="${cmpTab===g?'on':''}" data-a=ctab data-g="${E(g)}">${g}<b>${count(g)||''}</b></button>`}).join('')}</div>`;
-  const items=rows.filter(r=>groupOf(r.label)===cmpTab);
-  body=picker+`<div class=cg id=statsbox></div><div class=card style="padding:6px 16px">${tabsBar}<div class=acts style="margin:4px 0 2px"><button data-a=cselall>Select all</button><button data-a=cselnone>Clear all</button></div>`+
-   `<div class=cklist>`+pickItems(items).map(it=>{const on=it.members.every(m=>cmpPending.has(m));return `<label class=ck><input type=checkbox data-cm="${E(it.members.join('|'))}"${on?' checked':''}><span>${E(it.name)}${it.members.length>1?' <small>F+R</small>':''}</span></label>`}).join('')+'</div>'+
-   `</div>`;
-  body+=`<div class=applybar><div class=info id=applyinfo><b>${cmpPending.size}</b> selected</div><button data-a=clearsel>Clear</button><button class=p data-a=apply ${cmpPending.size?'':'disabled'}>Apply</button></div>`;
- } else {
-  body=picker+`<div class=cg id=statsbox></div><div id=results class=cg></div>`;
- }
- app.innerHTML=hdr(cmpStage==='pick'?'<button class=ghost data-a=back>‹ Garage</button>':'<button class=ghost data-a=editsel>‹ Choose</button>','Compare','',true)+`<div class=wrap>${body}</div>`;
- drawStats($('statsbox'),a,b,palette());
- if(cmpStage==='results'){
-  app.insertAdjacentHTML('beforeend',`<div class=applybar><div class=info><b>${cmpApplied.size}</b> comparisons shown</div><button class=p data-a=editsel>Edit selection</button></div>`);
-  drawCompare();
- }
+/* ---------- sharing: encode / decode / import ---------- */
+function toB64(str){
+  const bytes=new TextEncoder().encode(str);let bin='';
+  for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));
+  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
-function applyInfoUpdate(){const i=$('applyinfo');if(i)i.innerHTML=`<b>${cmpPending.size}</b> selected`;const b=document.querySelector('[data-a=apply]');if(b)b.disabled=!cmpPending.size}
-
-// Chart helpers
-function palette(){const cs=getComputedStyle(document.documentElement);return{a:cs.getPropertyValue('--a').trim(),b:cs.getPropertyValue('--b').trim(),tx:cs.getPropertyValue('--tx').trim(),mu:cs.getPropertyValue('--mu2').trim(),bd:cs.getPropertyValue('--glassBd').trim()||'rgba(128,128,128,.25)'}}
-function baseOpts(p,legend){
- Chart.defaults.color=p.tx;Chart.defaults.borderColor=p.bd;Chart.defaults.font.family='-apple-system,"SF Pro Text",Inter,system-ui,sans-serif';
- return{responsive:true,maintainAspectRatio:false,animation:false,plugins:{title:{display:false},legend:{display:!!legend,labels:{color:p.tx,boxWidth:10}}}}
+function fromB64(s){
+  s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';
+  const bin=atob(s),bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
 }
-function card(parent,title,big){
- const w=document.createElement('div');w.className='cc glass';
- if(title)w.innerHTML=`<h4>${E(title)}</h4>`;
- const wr=document.createElement('div');wr.className='wrapc'+(big?' big':'');
- const cv=document.createElement('canvas');wr.append(cv);w.append(wr);parent.append(w);return cv;
+const exportTuneObj=(car,t)=>({car:car.name,tune:{name:t.name,cls:t.cls,tags:t.tags,d:t.d,notes:t.notes,log:t.log}});
+const payloadTune=(car,t)=>({app:'carx-garage',v:3,kind:'tune',...exportTuneObj(car,t)});
+const payloadCar=car=>({app:'carx-garage',v:3,kind:'tunes',items:car.tunes.map(t=>exportTuneObj(car,t))});
+const payloadAll=db=>({app:'carx-garage',v:3,kind:'backup',items:db.cars.flatMap(c=>c.tunes.map(t=>exportTuneObj(c,t))),cars:db.cars.map(c=>({name:c.name,note:c.note}))});
+const encodePayload=p=>toB64(JSON.stringify(p));
+/* Accepts a code, a share link, raw JSON, or the previous app's formats. Returns a list of {car, tune}. */
+function parsePayload(text){
+  let s=String(text||'').trim();
+  const i=s.indexOf('#t=');if(i>=0)s=s.slice(i+3);
+  let o;
+  try{o=(s[0]==='{'||s[0]==='[')?JSON.parse(s):JSON.parse(fromB64(s))}catch(e){return[]}
+  const out=[];
+  const push=(car,t)=>{if(t&&typeof t==='object'&&t.d&&typeof t.d==='object'&&!Array.isArray(t.d))out.push({car:String(car||'').trim()||'Unnamed car',tune:t})};
+  const walk=x=>{
+    if(!x||typeof x!=='object')return;
+    if(Array.isArray(x)){x.forEach(walk);return}
+    if(x.kind==='tune'&&x.tune)push(x.car,x.tune);
+    else if((x.kind==='tunes'||x.kind==='backup')&&Array.isArray(x.items))x.items.forEach(it=>it&&push(it.car,it.tune));
+    else if(Array.isArray(x.tunes))x.tunes.forEach(t=>t&&push(t.car,t));         /* previous app: backup file */
+    else if(x.d&&typeof x.d==='object')push(x.car,x);                              /* previous app: single tune */
+  };
+  walk(o);
+  return out;
 }
-function destroyCharts(){charts.forEach(c=>{try{c.destroy()}catch(e){}});charts=[]}
-// Car overall stats: radar always shown, plus a table with lower-is-better marked
-function downloadBlob(blob,name){const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download=name;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
-function roundRect(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
-function makeSummaryPNG(list){return new Promise(res=>{
- const W=900,pad=28,cardH=420,H=pad*2+list.length*(cardH+20);
- const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
- g.fillStyle='#051F20';g.fillRect(0,0,W,H);
- const f=(sz,w)=>`${w||400} ${sz}px -apple-system,"Helvetica Neue",Arial,sans-serif`;
- list.forEach((t,i)=>{const y=pad+i*(cardH+20);
-  g.fillStyle='#112240';roundRect(g,pad,y,W-pad*2,cardH,24);g.fill();
-  g.fillStyle='#64FFDA';g.font=f(16,700);g.fillText(clsOf(t),pad+24,y+40);
-  g.fillStyle='#CCD6F6';g.font=f(30,700);g.fillText(t.name||'Tune',pad+24,y+84);
-  g.fillStyle='#8892B0';g.font=f(20);g.fillText(t.car||'',pad+24,y+116);
-  const pw=pwOf(t.d);
-  const rows=[['Power-to-weight',pw!=null?pw.toFixed(3)+' hp/kg':'—'],['Drive',driveTxt(t.d)],['Engine',t.d.en||'—'],['Tags',(t.tags||[]).join(', ')||'—'],['Completion',Math.round(completion(t.d)*100)+'%'],['Weight',num(t.d.wt)?t.d.wt+' kg':'—'],['Power',num(t.d.hp)?t.d.hp+' hp':'—'],['Top speed',topKmh(t.d)!=null?Math.round(topKmh(t.d))+' km/h':'—'],['Acceleration (0–25, lower better)',num(t.d.acc)?String(t.d.acc):'—']];
-  rows.forEach((r,j)=>{const col=j%2,row=Math.floor(j/2);const x=pad+24+col*((W-pad*2)/2),yy=y+160+row*52;
-   g.fillStyle='#8892B0';g.font=f(16);g.fillText(r[0],x,yy);g.fillStyle='#DBF0DD';g.font=f(20,600);g.fillText(String(r[1]),x,yy+22)});
- });
- cv.toBlob(b=>res(b),'image/png');
-})}
-function shareSelected(){
- const list=DB.tunes.filter(t=>selSet.has(t.id));if(!list.length)return;
- const code=enc(list.length===1?strip(list[0]):{v:2,tunes:list.map(strip)});
- modal(`<b>Share ${list.length} tune${list.length>1?'s':''}</b>
-  <div class=acts><button data-a=selfile>Download .json</button><button data-a=selpng>Save image summary</button></div>
-  <p class=mu>Share code (paste into Import):</p><textarea id=sc readonly>${E(code)}</textarea>
-  <div class=acts><button data-a=copy data-id=sc>Copy code</button></div>`);
-}
-function confirmDel1(){const n=selSet.size;if(!n)return;
- modal(`<b>Delete ${n} tune${n>1?'s':''}?</b><p class=mu>You will be asked to confirm once more.</p><div class=acts><button data-a=close style="flex:1">Cancel</button><button class=danger data-a=del1 style="flex:1">Delete</button></div>`);
-}
-function confirmDel2(){const n=selSet.size;if(!n)return;
- modal(`<b>Are you sure?</b><p class=mu>This cannot be undone. Type DELETE to confirm.</p><input id=delconf placeholder="DELETE" autocomplete=off style="width:100%;text-align:center;letter-spacing:.08em;margin:8px 0"><div class=acts><button class=danger data-a=del2 id=delbtn disabled style="flex:1">Delete ${n} tune${n>1?'s':''}</button></div>`);
-}
-function doDelete(){
- const items=DB.tunes.map((t,i)=>({t,idx:i})).filter(x=>selSet.has(x.t.id));
- if(!items.length)return;
- DB.tunes=DB.tunes.filter(t=>!selSet.has(t.id));
- DB.recent=DB.recent.filter(x=>!selSet.has(x));
- save();undo={items};
- selMode=false;selSet.clear();
- const m=$('md');if(m)m.remove();
- toast(`${items.length} tune${items.length>1?'s':''} deleted`,{a:'undo',l:'Undo'});
- renderList();
+function importItems(db,items){
+  let nt=0,nc=0,last=null;
+  items.forEach(it=>{
+    let car=carByName(db,it.car);
+    if(!car){car=addCar(db,it.car);nc++}
+    const t=newTune({name:it.tune.name,cls:it.tune.cls,tags:it.tune.tags,d:it.tune.d,notes:it.tune.notes,log:it.tune.log});
+    car.tunes.unshift(t);if(!car.activeId)car.activeId=t.id;car.up=Date.now();
+    nt++;last={car:car.id,tune:t.id};
+  });
+  return{tunes:nt,cars:nc,last};
 }
 
-// Weight distribution car: front % on the front wheels, rear = 100 minus front
-function wdSvg(front,col){
- const v=num(front)?clamp(front,0,100):null;
- const f=v==null?'—':(+v.toFixed(1))+'%';
- const r=v==null?'—':(+(100-v).toFixed(1))+'%';
- const c=col||'var(--a)';
- // Side view, facing right: front wheel on the right, rear wheel on the left
- return `<svg viewBox="0 0 300 172" role="img" aria-label="Side view: front ${f}, rear ${r}">
-  <path d="M18 104 L18 88 Q18 78 32 76 L78 68 Q104 40 140 38 L204 38 Q234 40 252 66 L274 74 Q284 78 284 90 L284 104 Z" fill="${c}" fill-opacity=".18" stroke="${c}" stroke-opacity=".7" stroke-width="2"/>
-  <path d="M120 66 L146 66 L140 46 L124 46 Z" fill="${c}" fill-opacity=".35"/>
-  <path d="M190 66 L216 66 L226 47 L200 47 Z" fill="${c}" fill-opacity=".35"/>
-  <circle cx="80" cy="106" r="22" fill="var(--bg,#000)" stroke="${c}" stroke-width="4"/><circle cx="80" cy="106" r="7" fill="${c}"/>
-  <circle cx="232" cy="106" r="22" fill="var(--bg,#000)" stroke="${c}" stroke-width="4"/><circle cx="232" cy="106" r="7" fill="${c}"/>
-  <text x="80" y="146" text-anchor="middle" font-size="10" fill="var(--mu2)">REAR</text>
-  <text x="80" y="165" text-anchor="middle" font-size="18" font-weight="700" fill="var(--tx)">${r}</text>
-  <text x="232" y="146" text-anchor="middle" font-size="10" fill="var(--mu2)">FRONT</text>
-  <text x="232" y="165" text-anchor="middle" font-size="18" font-weight="700" fill="var(--tx)">${f}</text>
- </svg>`;
-}
-function wdBox(front){return `<div class=wdcar id=wdprev>${wdSvg(front)}</div>`}
-function drawStats(box,a,b,p){
- if(!box)return;
- const ax=t=>[radarScore('wt',t.d.wt),radarScore('hp',t.d.hp),radarScore('top',topKmh(t.d)),radarScore('acc',t.d.acc),radarScore('gs',t.d.gs)];
- const va=ax(a),vb=ax(b);
- const wrap=document.createElement('div');wrap.className='cc glass';
- wrap.innerHTML='<h4>Car overall stats</h4>';
- const cwrap=document.createElement('div');cwrap.className='wrapc big';const cv=document.createElement('canvas');cwrap.append(cv);wrap.append(cwrap);
- charts.push(new Chart(cv,{type:'radar',data:{labels:['Weight (lower = better)','Power','Top speed','Acceleration','Gear shift (lower = better)'],datasets:[
-  {label:a.name,data:va.map(v=>v==null?null:Math.round(v)),borderColor:p.a,backgroundColor:p.a+'33',pointBackgroundColor:p.a,spanGaps:true},
-  {label:b.name,data:vb.map(v=>v==null?null:Math.round(v)),borderColor:p.b,borderDash:[6,4],backgroundColor:p.b+'26',pointBackgroundColor:p.b,spanGaps:true}]},
-  options:{...baseOpts(p,true),scales:{r:{beginAtZero:true,max:100,ticks:{display:false,stepSize:25},grid:{color:p.bd},angleLines:{color:p.bd},pointLabels:{color:p.tx}}}}}));
- const defs=[['Weight','wt','kg',true],['Power','hp','hp',false],['Top speed','top','km/h',false],['Acceleration','acc','',true],['Gear shift','gs','s',true]];
- const val=(t,key)=>{const v=key==='top'?topKmh(t.d):t.d[key];return num(v)?v:null};
- const score=(t,key)=>{if(key==='wt')return '';const r=radarScore(key,val(t,key));return r==null?'':' <small>('+Math.round(r)+')</small>'};
- let html='<table class=cmp><tr><th>Stat</th><th>'+E(a.name)+'</th><th>'+E(b.name)+'</th></tr>';
- defs.forEach(([name,key,unit,lb])=>{
-  const x=val(a,key),y=val(b,key);let ca='',cb='';
-  if(x!=null&&y!=null&&x!==y){const aBetter=lb?x<y:x>y;ca=aBetter?' class=best':'';cb=aBetter?'':' class=best'}
-  html+=`<tr><td>${name}${lb?' <small>(lower better)</small>':''}</td><td${ca}>${x!=null?x+(unit?' '+unit:'')+score(a,key):'—'}</td><td${cb}>${y!=null?y+(unit?' '+unit:'')+score(b,key):'—'}</td></tr>`;
- });
- html+='</table>';
- const note=document.createElement('p');note.className='mu';note.style.cssText='font-size:12px;margin:8px 0 12px';note.textContent='Scale: weight 750–2,500 kg (lighter = higher), power 90–1,800 hp, top speed 115–500 km/h, acceleration 0–25 (lower time = higher). Values outside a range are capped at the edge.';wrap.append(note);
- const tb=document.createElement('div');tb.innerHTML=html;wrap.append(tb);
- box.append(wrap);
-}
-function drawCompare(){
- const a=find(cA),b=find(cB);if(!a||!b)return;
- const box=$('results');if(!box)return;
- box.innerHTML='';
- const p=palette();
- const rows=compareRows(a,b);
- const byLabel=new Map(rows.map(r=>[r.label,r]));
- const sel=[...cmpApplied].filter(l=>byLabel.has(l));
- if(!sel.length){box.insertAdjacentHTML('beforeend','<div class="cc glass"><p class=mu style="margin:0">Nothing selected. Tap "Choose", tick some metrics, then Apply.</p></div>');return}
- const used=new Set();
- // Text rows (Drive): side by side
- sel.filter(l=>byLabel.get(l).text).forEach(l=>{
-  const r=byLabel.get(l);used.add(l);
-  const d=document.createElement('div');d.className='cc glass';
-  d.innerHTML=`<h4>${E(metricName(l))}</h4><table class=cmp><tr><th></th><th>${E(a.name)}</th><th>${E(b.name)}</th></tr><tr><td>Drive</td><td>${E(r.a||'—')}</td><td>${E(r.b||'—')}</td></tr></table>`;
-  box.append(d);
- });
- // Torque: one line curve
- const torq=['Engine · Torque low','Engine · Torque medium','Engine · Torque high'].filter(l=>sel.includes(l));
- if(torq.length){
-  const cv=card(box,'Torque curve · Nm (low → high)',true);
-  const val=t=>['Engine · Torque low','Engine · Torque medium','Engine · Torque high'].map(l=>{const r=byLabel.get(l);return r?(t==='a'?r.a:r.b):null});
-  charts.push(new Chart(cv,{type:'line',data:{labels:['Low','Medium','High'],datasets:[
-   {label:a.name,data:val('a'),borderColor:p.a,backgroundColor:p.a,tension:.35,spanGaps:true,pointRadius:5},
-   {label:b.name,data:val('b'),borderColor:p.b,backgroundColor:p.b,tension:.35,spanGaps:true,pointRadius:5}]},
-   options:{...baseOpts(p,true),scales:{y:{beginAtZero:true}}}}));
-  torq.forEach(l=>used.add(l));
- }
- // Gear ratios: ONE graph, all gears, Tune B overlaid on Tune A
- const gr=byLabel.get('Drivetrain · Gear ratios');
- if(sel.includes('Drivetrain · Gear ratios')&&gr){
-  const n=Math.max((gr.a||[]).length,(gr.b||[]).length);
-  const cv=card(box,'Gear ratios · all gears, overlaid',true);
-  const labs=Array.from({length:n},(_,i)=>'G'+(i+1));
-  const pad=arr=>Array.from({length:n},(_,i)=>arr&&num(arr[i])?arr[i]:null);
-  charts.push(new Chart(cv,{type:'line',data:{labels:labs,datasets:[
-   {label:a.name,data:pad(gr.a),borderColor:p.a,backgroundColor:p.a,tension:0,spanGaps:true,pointRadius:5},
-   {label:b.name,data:pad(gr.b),borderColor:p.b,borderDash:[6,4],backgroundColor:p.b,tension:0,spanGaps:true,pointRadius:5}]},
-   options:baseOpts(p,true)}));
-  used.add('Drivetrain · Gear ratios');
- }
+/* ==========================================================================
+   Icons + visualisations. Every chart is a pure function returning markup,
+   so it renders instantly, works offline and can be exported as an image.
+   ========================================================================== */
+const ICONS={
+ garage:'<path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9 20v-5h6v5"/>',
+ compare:'<path d="M7 7h11M14 3.5 18 7l-4 3.5"/><path d="M17 17H6M10 13.5 6 17l4 3.5"/>',
+ settings:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ back:'<path d="M15 5l-7 7 7 7"/>',
+ chev:'<path d="M9 5l7 7-7 7"/>',
+ search:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/>',
+ more:'<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>',
+ share:'<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v7h14v-7"/>',
+ edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+ copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
+ trash:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
+ star:'<path d="M12 4l2.5 5.2 5.6.8-4 3.9.9 5.6L12 17l-5 2.5.9-5.6-4-3.9 5.6-.8z"/>',
+ check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+ download:'<path d="M12 4v11M8 11l4 4 4-4"/><path d="M5 19h14"/>',
+ upload:'<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 19h14"/>',
+ history:'<path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.2h4.2"/><path d="M12 8v4l3 2"/>',
+ log:'<path d="M6 4h12v16H6z"/><path d="M9 9h6M9 13h6M9 17h3"/>',
+ x:'<path d="M6 6l12 12M18 6L6 18"/>',
+ image:'<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M5 17l5-4.5 3 2.5 3-3 3 3"/>',
+ link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+ car:'<path d="M3 16v-3l2-4.5A2 2 0 0 1 6.8 7.3h10.4a2 2 0 0 1 1.8 1.2L21 13v3"/><path d="M3 16h18"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/>'
+};
+const ic=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||''}</svg>`;
 
- // ---- Combined charts (one chart per group, all selected items together) ----
- const val=l=>{const r=byLabel.get(l);return r?{a:r.a,b:r.b}:{a:null,b:null}};
- const hasAny=arr=>arr.some(m=>sel.includes(m));
- const numSum=arr=>arr.filter(num).reduce((x,y)=>x+y,0);
- // Damper curve: slow/fast bump and rebound as lines; front solid, rear dashed
- const DAMP=[['Damper slow bump','Slow bump'],['Damper fast bump','Fast bump'],['Damper slow rebound','Slow rebound'],['Damper fast rebound','Fast rebound']];
- const dampMem=DAMP.flatMap(([k])=>['Suspension · '+k+' F','Suspension · '+k+' R']);
- if(hasAny(dampMem)){
-  const cv=card(box,'Damper curve',true);
-  const series=(side,t)=>DAMP.map(([k])=>{const v=val('Suspension · '+k+' '+side);return t==='a'?v.a:v.b});
-  const ln=(label,data,col,dash)=>({label,data,borderColor:col,borderDash:dash||[],backgroundColor:col,tension:.3,spanGaps:true,pointRadius:4});
-  charts.push(new Chart(cv,{type:'line',data:{labels:DAMP.map(d=>d[1]),datasets:[
-   ln(a.name+' front',series('F','a'),p.a),ln(a.name+' rear',series('R','a'),p.a,[4,4]),
-   ln(b.name+' front',series('F','b'),p.b),ln(b.name+' rear',series('R','b'),p.b,[4,4])]},
-   options:{...baseOpts(p,true),scales:{y:{beginAtZero:true}}}}));
-  dampMem.forEach(m=>used.add(m));
- }
- // Suspension balance: one front chart and one rear chart
- const SUSP=[['Spring height'],['Spring stiffness'],['Stabilizer stiffness'],['Camber']];
- ['F','R'].forEach(side=>{
-  const mem=SUSP.map(([n])=>'Suspension · '+n+' '+side);
-  if(!hasAny(mem))return;
-  const cv=card(box,`Suspension balance · ${side==='F'?'front':'rear'}`,false);
-  charts.push(new Chart(cv,{type:'bar',data:{labels:SUSP.map(x=>x[0]),datasets:[
-   {label:a.name,data:mem.map(m=>val(m).a),backgroundColor:p.a,borderRadius:6,maxBarThickness:36},
-   {label:b.name,data:mem.map(m=>val(m).b),backgroundColor:p.b,borderRadius:6,maxBarThickness:36}]},
-   options:{...baseOpts(p,true),indexAxis:'y'}}));
-  mem.forEach(m=>used.add(m));
- });
- // Rev profile: rev limiter and peak RPM together
- const REV=['Engine · Rev limiter','Engine · Peak RPM'];
- if(hasAny(REV)){
-  const mem=REV.filter(m=>sel.includes(m));
-  const cv=card(box,'Rev profile · RPM',false);
-  charts.push(new Chart(cv,{type:'bar',data:{labels:mem.map(m=>metricName(m)),datasets:[
-   {label:a.name,data:mem.map(m=>val(m).a),backgroundColor:p.a,borderRadius:6,maxBarThickness:44},
-   {label:b.name,data:mem.map(m=>val(m).b),backgroundColor:p.b,borderRadius:6,maxBarThickness:44}]},options:baseOpts(p,true)}));
-  mem.forEach(m=>used.add(m));
- }
- // Weight breakdown: engine, drivetrain, body, suspension, with total
- const WB=[['Engine','Engine · Weight'],['Drivetrain','Drivetrain · Weight'],['Body','Body · Weight'],['Suspension','Suspension · Weight']];
- if(hasAny(WB.map(x=>x[1]))){
-  const mem=WB.filter(x=>sel.includes(x[1]));
-  const da=mem.map(x=>val(x[1]).a),db=mem.map(x=>val(x[1]).b);
-  const cv=card(box,'Weight breakdown · kg',false);
-  charts.push(new Chart(cv,{type:'bar',data:{labels:[...mem.map(x=>x[0]),'Total'],datasets:[
-   {label:a.name,data:[...da,numSum(da)],backgroundColor:p.a,borderRadius:6,maxBarThickness:36},
-   {label:b.name,data:[...db,numSum(db)],backgroundColor:p.b,borderRadius:6,maxBarThickness:36}]},options:{...baseOpts(p,true),scales:{y:{beginAtZero:true}}}}));
-  mem.forEach(x=>used.add(x[1]));
- }
- // Wheel setup: one front chart and one rear chart
- const WHL=[['Width'],['Profile'],['Rim diameter'],['Wheel offset']];
- ['F','R'].forEach(side=>{
-  const mem=WHL.map(([n])=>'Wheels · '+n+' '+side);
-  if(!hasAny(mem))return;
-  const cv=card(box,`Wheel setup · ${side==='F'?'front':'rear'}`,false);
-  charts.push(new Chart(cv,{type:'bar',data:{labels:WHL.map(x=>x[0]),datasets:[
-   {label:a.name,data:mem.map(m=>val(m).a),backgroundColor:p.a,borderRadius:6,maxBarThickness:36},
-   {label:b.name,data:mem.map(m=>val(m).b),backgroundColor:p.b,borderRadius:6,maxBarThickness:36}]},options:baseOpts(p,true)}));
-  mem.forEach(m=>used.add(m));
- });
- // Front / rear pairs: grouped bars
- const bases=new Set(sel.filter(l=>!used.has(l)&&(l.endsWith(' F')||l.endsWith(' R'))).map(l=>l.slice(0,-2)));
- bases.forEach(base=>{
-  const F=byLabel.get(base+' F'),R=byLabel.get(base+' R');
-  if(!(sel.includes(base+' F')&&sel.includes(base+' R')))return;
-  const cv=card(box,`${metricName(base)} · front vs rear`,false);
-  charts.push(new Chart(cv,{type:'bar',data:{labels:['Front','Rear'],datasets:[
-   {label:a.name,data:[F.a,R.a],backgroundColor:p.a,borderRadius:6,maxBarThickness:44},
-   {label:b.name,data:[F.b,R.b],backgroundColor:p.b,borderRadius:6,maxBarThickness:44}]},
-   options:baseOpts(p,true)}));
-  used.add(base+' F');used.add(base+' R');
- });
+const PAL_APP={a:'var(--acc)',b:'var(--b)',tx:'var(--tx)',tx2:'var(--tx2)',tx3:'var(--tx3)',line:'var(--line2)',fill:'var(--s2)',bg:'var(--bg)',s1:'var(--s1)',good:'var(--good)',bad:'var(--bad)'};
+const PAL_EXP={a:'#FF7A1A',b:'#3FC8E8',tx:'#ECE9E3',tx2:'#A0A5AB',tx3:'#7A8087',line:'#383E44',fill:'#1C2024',bg:'#0E1012',s1:'#16191C',good:'#4CD08A',bad:'#FF6B6B'};
+const FONT='-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif';
+const f1=x=>(+x).toFixed(1);
+const tcut=(s,n)=>{s=String(s||'');return s.length>n?s.slice(0,n-1)+'…':s};
 
- // Weight distribution: both cars side by side
- const WD='Body · Weight distribution';
- if(sel.includes(WD)){
-  const r=byLabel.get(WD);
-  const d=document.createElement('div');d.className='cc glass';
-  d.innerHTML=`<h4>Weight distribution · front / rear</h4><div class=wdpair><div><small>${E(a.name)}</small>${wdSvg(r.a,p.a)}</div><div><small>${E(b.name)}</small>${wdSvg(r.b,p.b)}</div></div>`;
-  box.append(d);used.add(WD);
- }
- // Everything else: bar, Tune A vs Tune B
- sel.filter(l=>!used.has(l)).forEach(l=>{
-  const r=byLabel.get(l);
-  const cv=card(box,`${metricName(l)} · ${groupOf(l)}${r.unit&&r.unit!=='value'?' ('+r.unit+')':''}`,false);
-  charts.push(new Chart(cv,{type:'bar',data:{labels:[a.name,b.name],datasets:[{data:[r.a,r.b],backgroundColor:[p.a,p.b],borderRadius:6,maxBarThickness:44}]},options:baseOpts(p,false)}));
- });
+/* ---------- car silhouette (side view, facing right) in a 320 x 130 box ---------- */
+function carGroup(pal,o={}){
+  const cut=o.cut||pal.s1,col=o.col||pal.a;
+  return `<path d="M16 96 C16 86 22 82 34 80 L76 73 C92 54 116 40 150 36 L214 34 C244 34 268 46 284 66 L306 74 C316 77 320 83 320 92 L320 98 L16 98 Z" style="fill:${col};fill-opacity:.14;stroke:${col};stroke-opacity:.75;stroke-width:2;stroke-linejoin:round"/>`+
+  `<path d="M118 62 C130 50 144 45 160 44 L202 43 L208 63 L116 63 Z" style="fill:${col};fill-opacity:.2"/>`+
+  [84,246].map(x=>`<circle cx="${x}" cy="100" r="27" style="fill:${cut}"/><circle cx="${x}" cy="100" r="21" style="fill:none;stroke:${col};stroke-width:5"/><circle cx="${x}" cy="100" r="6.5" style="fill:${col}"/>`).join('');
+}
+function carThumb(pal=PAL_APP,cut,col){
+  return `<svg class="chart thumb" viewBox="0 0 320 130" aria-hidden="true">${carGroup(pal,{cut:cut||pal.s2,col})}</svg>`;
 }
 
-// ================= EVENTS =================
-function setv(el){
- const k=el.dataset.k,v=el.value;
- if(el.dataset.neg){
-  if(v===''||v==='-'||v==='.'||v==='-.'){delete cur.d[k]}
-  else if(isFinite(+v)){cur.d[k]=+v}
-  else return;
- } else if(el.type==='number'){if(v==='')delete cur.d[k];else if(isFinite(+v))cur.d[k]=+v}
- else if(v===''){delete cur.d[k]}
- else cur.d[k]=v;
- cur.up=Date.now();save();
+/* ---------- weight distribution: front % under the front wheel, rear = 100 - front ---------- */
+function wdInner(front,pal,o={}){
+  const v=num(front)?clamp(front,0,100):null;
+  const fT=v==null?'—':(+v.toFixed(1))+'%',rT=v==null?'—':(+(100-v).toFixed(1))+'%';
+  const col=o.col||pal.a;
+  const t=(x,y,s,w,fill,txt,anchor='middle')=>`<text x="${x}" y="${y}" text-anchor="${anchor}" style="font:${w} ${s}px ${FONT};fill:${fill}">${txt}</text>`;
+  return `<g transform="translate(0,6)">${carGroup(pal,{cut:o.cut||pal.s1,col})}</g>`+
+    t(84,150,10,600,pal.tx3,'REAR')+t(84,176,22,700,pal.tx,rT)+
+    t(246,150,10,600,pal.tx3,'FRONT')+t(246,176,22,700,pal.tx,fT);
 }
-function addTunes(a){
- if(!a.length)return toast('No valid tune found');
- DB.tunes.unshift(...a);save();
- const m=$('md');if(m)m.remove();
- toast(a.length+' tune(s) imported');
- if(location.hash.startsWith('#t='))history.replaceState(null,'',location.pathname);
- renderList();
+function wdSvg(front,pal=PAL_APP,o={}){
+  const v=num(front)?clamp(front,0,100):null;
+  const lab=v==null?'Weight distribution not set':`Weight distribution: front ${+v.toFixed(1)} percent, rear ${+(100-v).toFixed(1)} percent`;
+  return `<svg class="chart wd" viewBox="0 0 320 188" role="img" aria-label="${lab}">${wdInner(front,pal,o)}</svg>`;
 }
-document.addEventListener('input',e=>{
- const el=e.target;
- if(el.id==='delconf'){const b=$('delbtn');if(b)b.disabled=el.value!=='DELETE';return}
- if(el.id==='q'){q=el.value;renderList();const i=$('q');if(i){i.focus();i.setSelectionRange(q.length,q.length)}return}
- if(!cur)return;
- if(el.dataset.r){
-  snapshot(cur);
-  cur[el.dataset.r]=el.value;cur.up=Date.now();save();
-  if(el.dataset.r==='name'){const h=$('ttl');if(h)h.textContent=el.value||'Tune'}
-  return}
- if(el.dataset.txt){snapshot(cur);cur.d[el.dataset.k]=el.value;cur.up=Date.now();save();return}
- if(el.dataset.k){snapshot(cur);setv(el);const b=$('sumbox');if(b)b.outerHTML=summaryHtml(cur);if(el.dataset.k==='wd'){const w=$('wdprev');if(w)w.innerHTML=wdSvg(cur.d.wd)}}
-});
-document.addEventListener('change',e=>{
- const el=e.target;
- if(el.dataset.cm){const ms=el.dataset.cm.split('|');ms.forEach(l=>{if(el.checked)cmpPending.add(l);else cmpPending.delete(l)});applyInfoUpdate();return}
- if(el.dataset.c){if(el.dataset.c==='a')cA=el.value;else cB=el.value;renderCmp();return}
- if(el.id==='fi'){el.files[0]&&el.files[0].text().then(t=>addTunes(parse(t)));return}
- if(!cur)return;
- if(el.dataset.r==='cls'){snapshot(cur);cur.cls=el.value;cur.up=Date.now();save();renderEdit();return}
- if(el.dataset.r)return;
- if(!el.dataset.k)return;
- snapshot(cur);setv(el);
- if(el.dataset.int||['dr','po','pf'].includes(el.dataset.k)){const sc=scrollY;renderEdit();scrollTo(0,sc)}
- else if(el.tagName==='SELECT'){const r=el.closest('.row');if(r){const col=colourFor(el.dataset.k,el.value);r.classList.toggle('tier',!!col);r.style.setProperty('--tierc',col||'')}}
- else{const b=$('sumbox');if(b)b.outerHTML=summaryHtml(cur)}
-});
-let signTarget=null;
-function showPad(el){signTarget=el;const p=$('signpad');if(p)p.classList.add('show')}
-function hidePad(){signTarget=null;const p=$('signpad');if(p)p.classList.remove('show')}
-document.addEventListener('focusin',e=>{if(e.target.dataset&&e.target.dataset.neg)showPad(e.target)});
-document.addEventListener('pointerdown',e=>{
- const b=e.target.closest&&e.target.closest('[data-sign]');if(!b)return;
- e.preventDefault();if(!signTarget)return;
- let v=signTarget.value.replace(/^\+/,'');
- if(b.dataset.sign==='-'){if(!v.startsWith('-'))v='-'+v}
- else v=v.replace(/^-/,'');
- signTarget.value=v;signTarget.dispatchEvent(new Event('input',{bubbles:true}));
-},{passive:false});
-document.addEventListener('focusout',e=>{
- const el=e.target;
- if(el.dataset&&el.dataset.neg)setTimeout(()=>{const a=document.activeElement;if(!(a&&a.dataset&&a.dataset.neg))hidePad()},200);
- if(el.dataset&&el.dataset.neg&&cur&&(el.value==='-'||el.value==='.'||el.value==='-.')){el.value='';setv(el)}
-});
-document.addEventListener('keydown',e=>{
- if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.k){const all=[...document.querySelectorAll('[data-k]')];const i=all.indexOf(e.target);if(i>-1&&all[i+1]){e.preventDefault();all[i+1].focus()}}
- if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='n'&&view==='list'){e.preventDefault();document.querySelector('[data-a=new]')?.click()}
- if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'&&view==='list'){e.preventDefault();$('q')?.focus()}
-});
-// Opening a section by its heading closes the others and updates the tab bar
-document.addEventListener('toggle',e=>{
- const s=e.target.dataset&&e.target.dataset.s;
- if(s&&e.target.open&&view==='edit')setActive(s);
-},true);
-document.addEventListener('click',e=>{
- if(suppress){suppress=false;e.preventDefault();return}
- const b=e.target.closest('[data-a]');if(!b)return;
- const a=b.dataset.a,id=b.dataset.id;
- if(a==='theme'){th=th==='dark'?'light':'dark';ls.set('cxth',th);applyTheme();view==='edit'?renderEdit():view==='cmp'?renderCmp():renderList()}
- else if(a==='new'){cur={id:uid(),name:'New tune',car:'',cls:'C1',tags:[],d:{},up:Date.now(),hist:[]};DB.tunes.unshift(cur);touchRecent(cur.id);save();activeSec='stats';renderEdit();const n=document.querySelector('[data-r=name]');if(n){n.focus();n.select()}}
- else if(a==='open'){
-  if(selMode){if(selSet.has(id))selSet.delete(id);else selSet.add(id);renderList();return}
-  cur=find(id);if(cur){touchRecent(id);save();activeSec='stats';renderEdit()}}
- else if(a==='selcancel'){selMode=false;selSet.clear();renderList()}
- else if(a==='selshare')shareSelected();
- else if(a==='selfile'){const list=DB.tunes.filter(t=>selSet.has(t.id));downloadBlob(new Blob([JSON.stringify({v:2,tunes:list.map(strip)})],{type:'application/json'}),'carx-tunes-'+new Date().toISOString().slice(0,10)+'.json')}
- else if(a==='selpng'){const list=DB.tunes.filter(t=>selSet.has(t.id));makeSummaryPNG(list).then(b=>downloadBlob(b,'carx-tunes-summary.png'))}
- else if(a==='seldel')confirmDel1();
- else if(a==='del1')confirmDel2();
- else if(a==='del2')doDelete();
- else if(a==='cselall'||a==='cselnone'){const rows=compareRows(find(cA),find(cB)).filter(r=>groupOf(r.label)===cmpTab);rows.forEach(r=>a==='cselall'?cmpPending.add(r.label):cmpPending.delete(r.label));renderCmp()}
- else if(a==='back'){cur=null;renderList()}
- else if(a==='jump'){setActive(b.dataset.s);const det=$('sec-'+b.dataset.s);if(det)det.scrollIntoView({behavior:'smooth',block:'start'})}
- else if(a==='openfilters')openFilters();
- else if(a==='filter'){filt[b.dataset.g]=b.dataset.v;renderList();openFilters()}
- else if(a==='unfilter'){filt[b.dataset.g]='';renderList()}
- else if(a==='resetfilt'){filt={sort:'recent',drive:'',cls:'',tag:''};renderList();const m=$('md');if(m&&m.innerHTML)openFilters()}
- else if(a==='tag'){snapshot(cur);const x=b.dataset.tag;cur.tags=cur.tags||[];cur.tags=cur.tags.includes(x)?cur.tags.filter(t=>t!==x):[...cur.tags,x];cur.up=Date.now();save();renderEdit()}
- else if(a==='dup'){const t=find(id),c=JSON.parse(JSON.stringify(t));c.id=uid();c.name+=' (copy)';c.hist=[];c.up=Date.now();DB.tunes.unshift(c);save();renderList()}
- else if(a==='undo'){if(undo){[...undo.items].sort((x,y)=>x.idx-y.idx).forEach(it=>DB.tunes.splice(Math.min(it.idx,DB.tunes.length),0,it.t));save();undo=null;toast('Restored');renderList()}}
- else if(a==='prune'){DB.tunes.forEach(t=>{t.hist=(t.hist||[]).slice(0,3)});save();toast('Old snapshots cleared')}
- else if(a==='compare'){cmpStage='pick';renderCmp()}
- else if(a==='ctab'){cmpTab=b.dataset.g;renderCmp()}
- else if(a==='clearsel'){cmpPending=new Set();renderCmp()}
- else if(a==='apply'){if(!cmpPending.size)return;cmpApplied=new Set(cmpPending);cmpStage='results';renderCmp();scrollTo(0,0)}
- else if(a==='editsel'){cmpStage='pick';renderCmp()}
- else if(a==='close'){const m=$('md');if(m)m.remove()}
- else if(a==='history'){
-  const hs=cur.hist||[];
-  modal(`<b>Setup history</b><p class=mu style="font-size:13px">Saved automatically about every 10 minutes while you edit. Restoring first saves the current version, so you can undo a restore.</p>${hs.length?hs.map((h,i)=>`<div class=hist><div><b>${new Date(h.t).toLocaleString()}</b><br><small>${E(h.name)} · ${E(h.car)} · ${E(h.cls||'')} · ${pwOf(h.d)!=null?pwOf(h.d).toFixed(3)+' hp/kg':'no power data'}</small></div><button data-a=restore data-i=${i}>Restore</button></div>`).join(''):'<p class=mu>No snapshots yet. Make a change and they will appear here.</p>'}`);
- }
- else if(a==='restore'){const h=(cur.hist||[])[+b.dataset.i];if(!h)return;
-  snapshot(cur,true);
-  cur.name=h.name;cur.car=h.car;cur.cls=h.cls||'C1';cur.tags=[...(h.tags||[])];cur.d=JSON.parse(JSON.stringify(h.d));cur.up=Date.now();save();
-  const m=$('md');if(m)m.remove();toast('Restored. Previous version saved.');renderEdit()}
- else if(a==='share'){
-  const t=find(id),c=enc(strip(t)),l=location.href.split('#')[0]+'#t='+c;
-  modal(`<b>Share "${E(t.name)}"</b><p class=mu>Link (tap to import):</p><textarea id=sl readonly>${E(l)}</textarea><div class=acts><button data-a=copy data-id=sl>Copy link</button></div><p class=mu>Code (paste into Import):</p><textarea id=sc readonly>${E(c)}</textarea><div class=acts><button data-a=copy data-id=sc>Copy code</button><button data-a=file data-id=${t.id}>Download .json</button></div>`);
- }
- else if(a==='copy'){const el=$(id);el.select();(navigator.clipboard?navigator.clipboard.writeText(el.value):Promise.reject()).catch(()=>document.execCommand('copy'));toast('Copied')}
- else if(a==='file'||a==='backup'){
-  const o=a==='file'?strip(find(id)):{v:2,tunes:DB.tunes.map(strip)};
-  const n=a==='file'?find(id).name.replace(/\W+/g,'-'):'carx-backup-'+new Date().toISOString().slice(0,10);
-  const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));l.download=n+'.json';document.body.append(l);l.click();l.remove();
- }
- else if(a==='import')modal('<b>Import</b><p class=mu>Paste a tune code or link:</p><textarea id=ic></textarea><div class=acts><button class=p data-a=doimport>Import</button></div><p class=mu>Or choose a .json tune or backup file:</p><input type=file id=fi accept=".json,.txt,application/json">');
- else if(a==='doimport')addTunes(parse($('ic').value));
-});
-applyTheme();renderList();
-if(location.hash.startsWith('#t=')){modal('<b>Import</b><p class=mu>A shared tune was opened:</p><textarea id=ic>'+E(location.hash)+'</textarea><div class=acts><button class=p data-a=doimport>Import it</button></div>')}
-if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-</script></body></html>
+
+/* ---------- radar (fixed scales, 0-100) ---------- */
+function radarInner(axes,series,pal,o={}){
+  const W=o.w||340,H=o.h||320,cx=W/2,cy=H/2+8,R=Math.min(W/2-86,H/2-64),n=axes.length;
+  const ang=i=>-Math.PI/2+i*2*Math.PI/n;
+  const P=(i,s)=>{const a=ang(i),r=R*clamp(s,0,100)/100;return[cx+Math.cos(a)*r,cy+Math.sin(a)*r]};
+  let out='';
+  [25,50,75,100].forEach(r=>{out+=`<polygon points="${axes.map((_,i)=>P(i,r).map(f1).join(',')).join(' ')}" style="fill:none;stroke:${pal.line};stroke-width:1;opacity:${r===100?1:.5}"/>`});
+  axes.forEach((_,i)=>{const[x,y]=P(i,100);out+=`<line x1="${f1(cx)}" y1="${f1(cy)}" x2="${f1(x)}" y2="${f1(y)}" style="stroke:${pal.line};stroke-width:1;opacity:.5"/>`});
+  series.forEach((s,si)=>{
+    const col=si===0?pal.a:pal.b;
+    const pts=axes.map((_,i)=>P(i,s.vals[i]==null?0:s.vals[i]));
+    out+=`<polygon points="${pts.map(p=>p.map(f1).join(',')).join(' ')}" style="fill:${col};fill-opacity:.16;stroke:${col};stroke-width:2.2;stroke-linejoin:round${si===1?';stroke-dasharray:6 4':''}"/>`;
+    pts.forEach((p,i)=>{if(s.vals[i]!=null)out+=`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="3.6" style="fill:${col}"/>`});
+  });
+  axes.forEach((a,i)=>{
+    const ca=Math.cos(ang(i)),sa=Math.sin(ang(i)),lr=R+18;
+    let lx=cx+ca*lr,ly=cy+sa*lr;
+    const anchor=ca>0.3?'start':(ca<-0.3?'end':'middle');
+    if(sa<-0.9)ly-=a.sub?12:2;else if(sa>0.3)ly+=8;else ly+=4;
+    out+=`<text x="${f1(lx)}" y="${f1(ly)}" text-anchor="${anchor}" style="font:600 12px ${FONT};fill:${pal.tx}">${E(a.label)}</text>`;
+    if(a.sub)out+=`<text x="${f1(lx)}" y="${f1(ly+12)}" text-anchor="${anchor}" style="font:500 10px ${FONT};fill:${pal.tx3}">${E(a.sub)}</text>`;
+  });
+  return out;
+}
+function radarSvg(axes,series,pal=PAL_APP,o={}){
+  const W=o.w||340,H=o.h||320;
+  return `<svg class="chart radar" viewBox="0 0 ${W} ${H}" role="img" aria-label="${E(o.label||'Performance radar')}">${radarInner(axes,series,pal,o)}</svg>`;
+}
+
+/* ---------- torque curve (always starts at 0) ---------- */
+function niceMax(v){const p=Math.pow(10,Math.floor(Math.log10(v))),m=v/p;return(m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*p}
+function smoothPath(pts){
+  if(pts.length<2)return '';
+  let d=`M${f1(pts[0][0])},${f1(pts[0][1])}`;
+  for(let i=0;i<pts.length-1;i++){
+    const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;
+    d+=` C${f1(p1[0]+(p2[0]-p0[0])/6)},${f1(p1[1]+(p2[1]-p0[1])/6)} ${f1(p2[0]-(p3[0]-p1[0])/6)},${f1(p2[1]-(p3[1]-p1[1])/6)} ${f1(p2[0])},${f1(p2[1])}`;
+  }
+  return d;
+}
+function torqueSvg(sets,pal=PAL_APP){
+  const W=340,H=210,pl=44,pr=22,pt=26,pb=34;
+  const all=sets.flatMap(s=>s.vals.filter(num));
+  if(!all.length)return '';
+  const top=niceMax(Math.max(...all)*1.1);
+  const X=i=>pl+(W-pl-pr)*i/2,Y=v=>pt+(H-pt-pb)*(1-v/top);
+  let o=`<svg class="chart torque" viewBox="0 0 ${W} ${H}" role="img" aria-label="Torque curve, low to high rev range">`;
+  [0,.5,1].forEach(k=>{const v=top*k,y=Y(v);o+=`<line x1="${pl}" y1="${f1(y)}" x2="${W-pr}" y2="${f1(y)}" style="stroke:${pal.line};stroke-width:1;opacity:${k===0?1:.45}"/><text x="${pl-8}" y="${f1(y+4)}" text-anchor="end" style="font:500 10px ${FONT};fill:${pal.tx3}">${Math.round(v)}</text>`});
+  ['LOW','MID','HIGH'].forEach((l,i)=>{o+=`<text x="${f1(X(i))}" y="${H-12}" text-anchor="middle" style="font:600 10px ${FONT};fill:${pal.tx3};letter-spacing:.08em">${l}</text>`});
+  sets.forEach((s,si)=>{
+    const col=si===0?pal.a:pal.b;
+    const pts=s.vals.map((v,i)=>num(v)?[X(i),Y(v),v,i]:null).filter(Boolean);
+    if(pts.length>1){
+      const line=smoothPath(pts);
+      o+=`<path d="${line} L${f1(pts[pts.length-1][0])},${f1(Y(0))} L${f1(pts[0][0])},${f1(Y(0))} Z" style="fill:${col};fill-opacity:.1"/>`;
+      o+=`<path d="${line}" style="fill:none;stroke:${col};stroke-width:2.4;stroke-linecap:round${si===1?';stroke-dasharray:6 4':''}"/>`;
+    }
+    const peak=Math.max(...pts.map(p=>p[2]));
+    pts.forEach(p=>{
+      const isPeak=p[2]===peak;
+      o+=`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${isPeak?5.5:3.8}" style="fill:${isPeak?col:pal.bg};stroke:${col};stroke-width:2"/>`;
+      o+=`<text x="${f1(p[0])}" y="${f1(p[1]-(si===0?10:-18))}" text-anchor="middle" style="font:700 11px ${FONT};fill:${pal.tx}">${Math.round(p[2])}</text>`;
+    });
+  });
+  return o+'</svg>';
+}
+
+/* ---------- gear ladder ---------- */
+function gearsSvg(sets,pal=PAL_APP){
+  const n=Math.max(...sets.map(s=>s.vals.length));
+  const all=sets.flatMap(s=>s.vals.filter(num));
+  if(!n||!all.length)return '';
+  const W=340,H=200,pl=12,pr=12,pt=26,pb=48,mx=Math.max(...all)*1.08;
+  const slot=(W-pl-pr)/n,base=H-pb,hh=base-pt;
+  const two=sets.length>1,bw=two?Math.min(18,slot*.36):Math.min(34,slot*.6);
+  let o=`<svg class="chart gears" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gear ratios by gear">`;
+  o+=`<line x1="${pl}" y1="${base}" x2="${W-pr}" y2="${base}" style="stroke:${pal.line};stroke-width:1"/>`;
+  for(let i=0;i<n;i++){
+    const cx=pl+slot*(i+.5);
+    sets.forEach((s,si)=>{
+      const v=s.vals[i];if(!num(v))return;
+      const col=si===0?pal.a:pal.b,h=Math.max(2,hh*v/mx);
+      const x=two?cx+(si===0?-bw-1:1):cx-bw/2;
+      o+=`<rect x="${f1(x)}" y="${f1(base-h)}" width="${f1(bw)}" height="${f1(h)}" rx="3" style="fill:${col};fill-opacity:${si===0?.9:.55}"/>`;
+      o+=`<text x="${f1(x+bw/2)}" y="${f1(base-h-5)}" text-anchor="middle" style="font:700 ${two?9:11}px ${FONT};fill:${pal.tx}">${(+v.toFixed(2))}</text>`;
+    });
+    o+=`<text x="${f1(cx)}" y="${base+16}" text-anchor="middle" style="font:700 11px ${FONT};fill:${pal.tx2}">${i+1}</text>`;
+    if(!two&&i>0&&num(sets[0].vals[i])&&num(sets[0].vals[i-1])&&sets[0].vals[i-1]>0){
+      const drop=Math.round((sets[0].vals[i]/sets[0].vals[i-1]-1)*100);
+      o+=`<text x="${f1(cx)}" y="${base+31}" text-anchor="middle" style="font:500 9px ${FONT};fill:${pal.tx3}">${drop>0?'+':'−'}${Math.abs(drop)}%</text>`;
+    }
+  }
+  return o+'</svg>';
+}
+
+/* ---------- front / rear balance rows (HTML) ---------- */
+function balanceHtml(rows){
+  const rs=rows.filter(r=>num(r.f)||num(r.r));
+  if(!rs.length)return '';
+  return `<div class="bal-head"><span>FRONT</span><span>REAR</span></div>`+rs.map(r=>{
+    const m=Math.max(Math.abs(r.f||0),Math.abs(r.r||0))||1;
+    const pf=num(r.f)?Math.max(3,Math.abs(r.f)/m*100):0,pr=num(r.r)?Math.max(3,Math.abs(r.r)/m*100):0;
+    return `<div class="bal"><div class="bal-l"><span>${E(r.label)}</span>${r.unit?`<em>${E(r.unit)}</em>`:''}</div>`+
+      `<div class="bal-t"><div class="bal-s f"><b class="num">${fxt(r.f)}</b><i style="--p:${pf.toFixed(1)}%"></i></div><div class="bal-s r"><i style="--p:${pr.toFixed(1)}%"></i><b class="num">${fxt(r.r)}</b></div></div></div>`;
+  }).join('');
+}
+
+/* ---------- small pieces ---------- */
+function ringSvg(pct,size=44){
+  const r=16,c=2*Math.PI*r;
+  return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 40 40" role="img" aria-label="${Math.round(pct*100)} percent complete"><circle cx="20" cy="20" r="${r}" style="fill:none;stroke:var(--line);stroke-width:4"/><circle cx="20" cy="20" r="${r}" style="fill:none;stroke:var(--acc);stroke-width:4;stroke-linecap:round;stroke-dasharray:${(pct*c).toFixed(2)} ${c.toFixed(2)}" transform="rotate(-90 20 20)"/><text x="20" y="23.5" text-anchor="middle" style="font:700 10px ${FONT};fill:var(--tx)">${Math.round(pct*100)}</text></svg>`;
+}
+const clsBadge=c=>`<span class="cls" style="--c:${CLASS_COL[c]||'#888'}">${E(c)}</span>`;
+const tierColor=(k,v)=>k==='tt'?(TIRE_COL[v]||null):(TIER_COL[v]||null);
+
+/* ---------- shareable image card (self-contained SVG with fixed colours) ---------- */
+function shareCardSvg(car,t){
+  const pal=PAL_EXP,d=t.d,W=1080,H=1350;
+  const pw=hpPerKg(d),tk=topKmh(d),pct=completion(d);
+  const tx=(x,y,s,w,fill,txt,anchor='start',ls)=>`<text x="${x}" y="${y}" text-anchor="${anchor}" style="font:${w} ${s}px ${FONT};fill:${fill}${ls?';letter-spacing:'+ls:''}">${txt}</text>`;
+  let o=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
+  o+=`<rect width="${W}" height="${H}" style="fill:${pal.bg}"/>`;
+  o+=`<rect x="0" y="0" width="${W}" height="10" style="fill:${pal.a}"/>`;
+  o+=tx(64,96,22,700,pal.a,'CARX GARAGE','start','.14em')+tx(W-64,96,22,500,pal.tx3,new Date(t.up).toISOString().slice(0,10),'end');
+  o+=tx(64,196,64,700,pal.tx,E(tcut(car.name,22)))+tx(64,252,34,500,pal.tx2,E(tcut(t.name,34)));
+  const cc=CLASS_COL[t.cls]||'#888';
+  o+=`<rect x="64" y="282" width="${60+t.cls.length*18}" height="46" rx="23" style="fill:${cc}"/>`+tx(64+(60+t.cls.length*18)/2,314,24,800,'#0E1012',E(t.cls),'middle');
+  let tx2=64+60+t.cls.length*18+18;
+  t.tags.slice(0,4).forEach(g=>{const w=40+g.length*14;o+=`<rect x="${tx2}" y="282" width="${w}" height="46" rx="23" style="fill:none;stroke:${pal.line};stroke-width:2"/>`+tx(tx2+w/2,313,22,600,pal.tx2,E(g),'middle');tx2+=w+10});
+  o+=tx(64,470,150,800,pal.a,pw!=null?pw.toFixed(3):'—')+tx(64,520,28,600,pal.tx3,'HP PER KG','start','.12em');
+  const tiles=[['POWER',num(d.hp)?fx(d.hp)+' hp':'—'],['WEIGHT',num(d.wt)?fx(d.wt)+' kg':'—'],['TOP SPEED',tk!=null?fx(tk)+' km/h':'—'],['ACCELERATION',num(d.acc)?fx(d.acc,1):'—'],['GEAR SHIFT',num(d.gs)?fx(d.gs,2)+' s':'—'],['DRIVE',isSet(d.dr)?d.dr:'—']];
+  tiles.forEach((tl,i)=>{
+    const x=64+(i%3)*328,y=572+Math.floor(i/3)*132;
+    o+=`<rect x="${x}" y="${y}" width="312" height="116" rx="18" style="fill:${pal.s1};stroke:${pal.line};stroke-width:1.5"/>`+tx(x+24,y+40,18,600,pal.tx3,tl[0],'start','.1em')+tx(x+24,y+90,38,700,pal.tx,E(tl[1]));
+  });
+  o+=`<g transform="translate(40,860) scale(1.3)">${radarInner(RADAR_AXES,[{vals:radarVals(d)}],pal,{w:340,h:320})}</g>`;
+  const bx=580,by=900;
+  o+=tx(bx,by,20,700,pal.tx3,'BUILD COMPLETION','start','.12em');
+  SEC.forEach((s,i)=>{
+    const b=filled(s,d),y=by+44+i*62,p=b.t?b.n/b.t:0;
+    o+=tx(bx,y,24,600,pal.tx,E(s.t))+tx(W-64,y,22,600,pal.tx3,b.n+'/'+b.t,'end');
+    o+=`<rect x="${bx}" y="${y+14}" width="${W-64-bx}" height="10" rx="5" style="fill:${pal.fill}"/><rect x="${bx}" y="${y+14}" width="${Math.max(0,(W-64-bx)*p).toFixed(1)}" height="10" rx="5" style="fill:${pal.a}"/>`;
+  });
+  o+=tx(bx,by+44+6*62+10,22,500,pal.tx3,'Overall '+Math.round(pct*100)+'% complete');
+  o+=`<line x1="64" y1="${H-96}" x2="${W-64}" y2="${H-96}" style="stroke:${pal.line};stroke-width:1.5"/>`;
+  o+=tx(64,H-52,22,500,pal.tx3,E(d.en?'Engine '+tcut(d.en,22):'CarX Street tune sheet'))+tx(W-64,H-52,22,500,pal.tx3,'carx garage','end');
+  return o+'</svg>';
+}
+
+/* ==========================================================================
+   Routing + screens. Every view is a pure function: state in, markup out.
+   ========================================================================== */
+const fxt=n=>num(n)?(+n.toFixed(2)).toLocaleString('en-US',{maximumFractionDigits:2}):'—';
+
+function parseHash(h){
+  const p=String(h||'').replace(/^#\/?/,'').split('/').filter(Boolean).map(x=>{try{return decodeURIComponent(x)}catch(e){return x}});
+  const n=p[0]||'garage';
+  if(n==='car'&&p[1])return{name:'car',car:p[1]};
+  if(n==='tune'&&p[1]&&p[2])return{name:'tune',car:p[1],tune:p[2]};
+  if(n==='edit'&&p[1]&&p[2])return{name:'edit',car:p[1],tune:p[2],sec:(p[3]==='info'||SEC.some(s=>s.id===p[3]))?p[3]:'info'};
+  if(n==='compare')return{name:'compare',a:p[1]||'',b:p[2]||''};
+  if(n==='settings')return{name:'settings'};
+  return{name:'garage'};
+}
+const refOf=(c,t)=>c+'~'+t;
+function resolveRef(db,ref){
+  const [c,t]=String(ref||'').split('~');if(!c||!t)return null;
+  const car=findCar(db,c),tune=findTune(car,t);
+  return tune?{car,tune}:null;
+}
+const hrefCar=c=>'#/car/'+encodeURIComponent(c.id);
+const hrefTune=(c,t)=>'#/tune/'+encodeURIComponent(c.id)+'/'+encodeURIComponent(t.id);
+const hrefEdit=(c,t,s)=>'#/edit/'+encodeURIComponent(c.id)+'/'+encodeURIComponent(t.id)+'/'+(s||'info');
+const hrefCompare=(a,b)=>'#/compare'+(a?'/'+encodeURIComponent(a)+(b?'/'+encodeURIComponent(b):''):'');
+function ago(t){
+  const m=Math.round((Date.now()-t)/60000);
+  if(m<1)return 'just now';if(m<60)return m+' min ago';
+  const h=Math.round(m/60);if(h<24)return h+' h ago';
+  const d=Math.round(h/24);if(d<30)return d+' d ago';
+  return new Date(t).toLocaleDateString();
+}
+
+/* ---------- page chrome ---------- */
+function topbar(o){
+  return `<header class="top"><div class="top-in">${o.back?`<a class="ibtn" href="${o.back}" aria-label="Back">${ic('back')}</a>`:''}`+
+    `<div class="top-t"><h1>${E(o.title)}</h1>${o.sub?`<p>${E(o.sub)}</p>`:''}</div><div class="top-a">${o.actions||''}</div></div>${o.tabs||''}</header>`;
+}
+function navHtml(route){
+  const cur=route.name==='compare'?'compare':route.name==='settings'?'settings':'garage';
+  const it=[['garage','Garage','#/','garage'],['compare','Compare',hrefCompare(),'compare'],['settings','Settings','#/settings','settings']];
+  const link=(x,cls)=>`<a class="${cls}${cur===x[0]?' on':''}" href="${x[2]}" ${cur===x[0]?'aria-current="page"':''}>${ic(x[3])}<span>${x[1]}</span></a>`;
+  return `<nav class="rail" aria-label="Main"><div class="brand" aria-hidden="true">${ic('car')}</div>${it.map(x=>link(x,'ni')).join('')}</nav>`+
+         `<nav class="bnav" aria-label="Main">${it.map(x=>link(x,'bi')).join('')}</nav>`;
+}
+const pageWrap=(route,top,body,o={})=>`<div class="shell${o.hideNav?' nonav':''}">${o.hideNav?'':navHtml(route)}<main class="main">${top}<div class="page">${body}</div></main></div>`;
+const missing=(route,what)=>pageWrap(route,topbar({back:'#/',title:what+' not found'}),`<div class="empty"><p>That ${E(what.toLowerCase())} doesn't exist any more. It may have been deleted.</p><a class="btn pri" href="#/">Back to Garage</a></div>`);
+
+function readoutsHtml(d){
+  const pw=hpPerKg(d);
+  const it=[['Power',fx(d.hp),'hp'],['Weight',fx(d.wt),'kg'],['Power / weight',pw==null?'—':pw.toFixed(3),'hp/kg'],
+            ['Top speed',fx(d.top),num(d.top)?(d.su==='mph'?'mph':'km/h'):''],['Acceleration',fx(d.acc,1),''],['Gear shift',fx(d.gs,2),num(d.gs)?'s':'']];
+  return `<div class="ros">${it.map(x=>`<div class="ro"><span class="rl">${x[0]}</span><span class="rv num">${x[1]}${x[2]&&x[1]!=='—'?`<small>${x[2]}</small>`:''}</span></div>`).join('')}</div>`;
+}
+
+/* ---------- Garage ---------- */
+function carCard(c){
+  const a=activeTune(c),pw=a?hpPerKg(a.d):null;
+  return `<a class="ccard" href="${hrefCar(c)}"><div class="cthumb">${carThumb(PAL_APP,'var(--s2)')}</div>`+
+    `<div class="cbody"><div class="cname">${E(c.name)}</div><div class="cmeta">${c.tunes.length} tune${c.tunes.length===1?'':'s'}</div>`+
+    (a?`<div class="cact"><span class="eq">${ic('star','sm')}Equipped</span><span class="ctn">${E(a.name)}</span>${clsBadge(a.cls)}${pw!=null?`<span class="num cpw">${pw.toFixed(3)}<small>hp/kg</small></span>`:''}</div>`:`<div class="cact muted">No tunes yet</div>`)+
+    `</div>${ic('chev','go')}</a>`;
+}
+function tuneLine(c,t){
+  const pw=hpPerKg(t.d);
+  return `<a class="trow-main" href="${hrefTune(c,t)}"><div class="trow-top"><b>${E(t.name)}</b>${clsBadge(t.cls)}${c.activeId===t.id?`<span class="eq">${ic('star','sm')}Equipped</span>`:''}</div>`+
+    `<div class="trow-stats num"><span>${fx(t.d.hp)}<small>hp</small></span><span>${pw==null?'—':pw.toFixed(3)}<small>hp/kg</small></span><span>${fx(t.d.top)}<small>${t.d.su==='mph'?'mph':'km/h'}</small></span><span>${isSet(t.d.dr)?E(t.d.dr):'—'}</span></div>`+
+    `<div class="bar" aria-hidden="true"><i style="width:${Math.round(completion(t.d)*100)}%"></i></div></a>`;
+}
+function viewGarage(S){
+  const db=S.db,q=S.q.trim(),res=q?search(db,q):null;
+  const cars=q?res.cars:sortCars(db,db.prefs.sort);
+  const nT=db.cars.reduce((n,c)=>n+c.tunes.length,0);
+  const actions=`<button class="btn sm" data-act="open-import">${ic('upload')}<span class="lab">Import</span></button><button class="btn pri sm" data-act="open-car-new">${ic('plus')}<span class="lab">Add car</span></button>`;
+  let body='';
+  if(!db.cars.length){
+    body=`<div class="empty hero"><div class="empty-art">${carThumb(PAL_APP,'var(--bg)')}</div><h2>Your garage is empty</h2><p>Add a car, then keep as many tunes on it as you like. Every setup stays saved, and you can compare any two.</p><div class="row-btns"><button class="btn pri" data-act="open-car-new">${ic('plus')}Add your first car</button><button class="btn" data-act="open-import">${ic('upload')}Import tunes</button></div></div>`;
+  }else{
+    const rec=(!q?db.recent.map(r=>{const car=findCar(db,r.car),t=findTune(car,r.tune);return t?{car,t}:null}).filter(Boolean).slice(0,4):[]);
+    body=`<div class="toolbar"><label class="search">${ic('search')}<input type="search" data-q placeholder="Search cars, tunes, tags, engines" value="${E(S.q)}" aria-label="Search"></label>`+
+      `<label class="sortsel"><span class="sr">Sort cars</span><select class="in" data-pref="sort" aria-label="Sort cars"><option value="recent"${db.prefs.sort==='recent'?' selected':''}>Recent</option><option value="name"${db.prefs.sort==='name'?' selected':''}>Name</option><option value="tunes"${db.prefs.sort==='tunes'?' selected':''}>Most tunes</option></select></label></div>`+
+      `<p class="stat-line">${db.cars.length} car${db.cars.length===1?'':'s'} · ${nT} tune${nT===1?'':'s'}</p>`;
+    if(rec.length)body+=`<h2 class="sec-h">Recent</h2><div class="recent">${rec.map(x=>`<a class="rcard" href="${hrefTune(x.car,x.t)}"><span class="rcar">${E(x.car.name)}</span><b>${E(x.t.name)}</b>${clsBadge(x.t.cls)}</a>`).join('')}</div>`;
+    if(q){
+      body+=`<h2 class="sec-h">Cars</h2>`+(cars.length?`<div class="cgrid">${cars.map(carCard).join('')}</div>`:`<p class="muted pad-b">No cars match.</p>`);
+      body+=`<h2 class="sec-h">Tunes</h2>`+(res.tunes.length?`<div class="tlist">${res.tunes.map(x=>`<div class="trow"><div class="trow-car">${E(x.car.name)}</div>${tuneLine(x.car,x.tune)}</div>`).join('')}</div>`:`<p class="muted pad-b">No tunes match.</p>`);
+    }else{
+      body+=`<h2 class="sec-h">Cars</h2><div class="cgrid">${cars.map(carCard).join('')}</div>`;
+    }
+  }
+  return pageWrap(S.route,topbar({title:'Garage',sub:'CarX Street tune ledger',actions}),body);
+}
+
+/* ---------- Car ---------- */
+function viewCar(S){
+  const car=findCar(S.db,S.route.car);if(!car)return missing(S.route,'Car');
+  const tunes=car.tunes.slice().sort((a,b)=>(b.id===car.activeId)-(a.id===car.activeId)||b.up-a.up);
+  const actions=`<button class="btn pri sm" data-act="open-tune-new" data-car="${car.id}">${ic('plus')}<span class="lab">New tune</span></button><button class="ibtn" data-act="menu-car" data-car="${car.id}" aria-label="Car options">${ic('more')}</button>`;
+  let body=`<div class="carhero"><div class="cthumb big">${carThumb(PAL_APP,'var(--s1)')}</div><div><div class="cname lg">${E(car.name)}</div><div class="cmeta">${car.tunes.length} tune${car.tunes.length===1?'':'s'}${car.note?' · '+E(car.note):''}</div></div></div>`;
+  if(!tunes.length){
+    body+=`<div class="empty"><h2>No tunes on this car yet</h2><p>Create the first one. You can duplicate it later to try variations without losing the original.</p><button class="btn pri" data-act="open-tune-new" data-car="${car.id}">${ic('plus')}Create tune</button></div>`;
+  }else{
+    body+=`<h2 class="sec-h">Tunes</h2><div class="tlist">${tunes.map(t=>`<div class="trow">${tuneLine(car,t)}<button class="ibtn" data-act="menu-tune" data-car="${car.id}" data-tune="${t.id}" aria-label="Options for ${E(t.name)}">${ic('more')}</button></div>`).join('')}</div>`;
+    if(tunes.length>=2)body+=`<a class="btn wide" href="${hrefCompare(refOf(car.id,tunes[0].id),refOf(car.id,tunes[1].id))}">${ic('compare')}Compare two tunes of this car</a>`;
+  }
+  return pageWrap(S.route,topbar({back:'#/',title:car.name,sub:'Car',actions}),body);
+}
+
+/* ---------- Tune overview ---------- */
+function pairRows(d){
+  const groups=[];
+  SEC.forEach(s=>{
+    const rows=[];
+    s.f.forEach(f=>{
+      if(f.t!=='fr'||(f.show&&!f.show(d)))return;
+      const fo=f.front?f.front(d):true,ro=f.rear?f.rear(d):true;
+      rows.push({label:f.l,unit:f.u==='value'?'':f.u,f:fo&&num(d[f.k+'F'])?d[f.k+'F']:null,r:ro&&num(d[f.k+'R'])?d[f.k+'R']:null});
+    });
+    const rs=rows.filter(r=>r.f!=null||r.r!=null);
+    if(rs.length)groups.push({sec:s.t,rows:rs});
+  });
+  return groups;
+}
+function buildSheetHtml(d){
+  return SEC.map(s=>{
+    const b=filled(s,d);
+    const kv=[];
+    if(s.id==='eng'&&d.en)kv.push(['Engine',d.en]);
+    if(s.id==='drive'){if(d.tn)kv.push(['Transmission',d.tn]);if(isSet(d.dr))kv.push(['Drive',d.dr])}
+    if(s.id==='whl'&&isSet(d.tt))kv.push(['Tire type',d.tt,TIRE_COL[d.tt]]);
+    const parts=(s.p||[]).map(p=>{
+      const f=partDef(p),v=d[f.k],set=isSet(v),col=set?TIER_COL[v]:null;
+      return `<span class="part${set?'':' off'}"${col?` style="--tint:${col}"`:''}><i></i>${E(f.l)}<b>${set?E(v):'—'}</b></span>`;
+    }).join('');
+    if(!parts&&!kv.length)return '';
+    return `<div class="bs"><h4>${E(s.t)}<em class="num">${b.n}/${b.t}</em></h4>${kv.length?`<div class="kvs">${kv.map(k=>`<span${k[2]?` style="--tint:${k[2]}" class="tintv"`:''}>${E(k[0])}<b>${E(k[1])}</b></span>`).join('')}</div>`:''}${parts?`<div class="parts">${parts}</div>`:''}</div>`;
+  }).join('');
+}
+function scoreListHtml(d){
+  return `<div class="scores">${RADAR_AXES.map(a=>{
+    const v=a.get(d),s=radarScore(a.k,v);
+    const unit=a.k==='wt'?' kg':a.k==='hp'?' hp':a.k==='top'?' km/h':a.k==='gs'?' s':'';
+    return `<div class="sc"><span>${E(a.label)}</span><span class="num">${num(v)?fxt(v)+unit:'—'}</span><span class="scbar"><i style="width:${s==null?0:Math.round(s)}%"></i></span></div>`;
+  }).join('')}</div>`;
+}
+function viewTune(S){
+  const car=findCar(S.db,S.route.car),t=findTune(car,S.route.tune);
+  if(!t)return missing(S.route,'Tune');
+  const d=t.d,pct=completion(d),eq=car.activeId===t.id;
+  const actions=`<a class="btn sm" href="${hrefEdit(car,t,'info')}">${ic('edit')}<span class="lab">Edit</span></a><button class="btn sm" data-act="open-share" data-car="${car.id}" data-tune="${t.id}">${ic('share')}<span class="lab">Share</span></button><button class="ibtn" data-act="menu-tune" data-car="${car.id}" data-tune="${t.id}" aria-label="Tune options">${ic('more')}</button>`;
+  const tq=torqueSvg([{vals:torqueOf(d)}]),gr=gearsOf(d),gs=gearsSvg([{vals:gr}]);
+  const pairs=pairRows(d);
+  const hero=`<section class="hero"><div class="hero-l"><div class="hero-tags">${clsBadge(t.cls)}${t.tags.map(x=>`<span class="tag">${E(x)}</span>`).join('')}</div>`+
+    `<div class="hero-eq"><button class="btn sm${eq?' on':''}" data-act="activate" data-car="${car.id}" data-tune="${t.id}" aria-pressed="${eq}">${ic('star','sm')}${eq?'Equipped on this car':'Mark as equipped'}</button></div></div>`+
+    `<div class="hero-r"><div class="ringbox">${ringSvg(pct,56)}<span>complete</span></div></div>${readoutsHtml(d)}</section>`;
+  const card=(title,inner,extra='')=>`<section class="card"><h3>${title}${extra}</h3>${inner}</section>`;
+  const emptyMsg=(msg,sec)=>`<p class="muted">${msg} <a href="${hrefEdit(car,t,sec)}">Add values</a></p>`;
+  const cards=[
+    card('Performance profile',`${radarSvg(RADAR_AXES,[{vals:radarVals(d)}],PAL_APP,{label:'Performance profile radar'})}${scoreListHtml(d)}`),
+    card('Torque curve',tq?`${tq}<p class="cap">Newton-metres across the rev range. Peak is the filled marker.</p>`:emptyMsg('No torque values yet.','eng')),
+    card('Gearing',gs?`${gs}<p class="cap">Ratio per gear. Percentages show the change from the previous gear.${num(d.fd)?` Final drive ${fxt(d.fd)}.`:''}</p>`:emptyMsg('No gear ratios yet. Set the number of gears first.','drive')),
+    card('Weight distribution',`${wdSvg(d.wd)}${num(d.wd)?'':emptyMsg('Not set.','body')}`),
+    card('Front / rear balance',pairs.length?pairs.map(g=>`<h4 class="bal-sec">${E(g.sec)}</h4>${balanceHtml(g.rows)}`).join(''):emptyMsg('No front/rear values yet.','susp')),
+    card('Build sheet',buildSheetHtml(d)||'<p class="muted">No parts yet.</p>'),
+    card('Build completion',`<div class="comp">${SEC.map(s=>{const b=filled(s,d),p=b.t?b.n/b.t:0;return `<a class="crow" href="${hrefEdit(car,t,s.id)}"><span>${E(s.t)}</span><span class="num">${b.n}/${b.t}</span><span class="bar"><i style="width:${Math.round(p*100)}%"></i></span></a>`}).join('')}</div>`)
+  ];
+  const notes=card('Notes',t.notes?`<p class="notes">${E(t.notes).replace(/\n/g,'<br>')}</p>`:`<p class="muted">No notes. <a href="${hrefEdit(car,t,'info')}">Add notes</a></p>`);
+  const log=card('Test log',`${t.log.length?`<ul class="log">${t.log.map(l=>`<li><div><b>${E(l.title||'Run')}</b><span class="num">${E(l.result)}</span></div><p>${new Date(l.t).toLocaleDateString()}${l.note?' · '+E(l.note):''}</p><button class="ibtn sm" data-act="del-log" data-car="${car.id}" data-tune="${t.id}" data-log="${l.id}" aria-label="Delete entry">${ic('x')}</button></li>`).join('')}</ul>`:'<p class="muted">Record lap times or results for this tune.</p>'}<button class="btn sm" data-act="open-log" data-car="${car.id}" data-tune="${t.id}">${ic('plus')}Add entry</button>`);
+  const hist=card('Version history',`<p class="muted">${t.hist.length?`${t.hist.length} saved version${t.hist.length===1?'':'s'}. The app saves one about every 10 minutes while you edit.`:'Earlier versions appear here after you edit.'}</p>${t.hist.length?`<button class="btn sm" data-act="open-history" data-car="${car.id}" data-tune="${t.id}">${ic('history')}View versions</button>`:''}`);
+  const body=hero+`<div class="grid2">${cards.join('')}${notes}${log}${hist}</div>`;
+  return pageWrap(S.route,topbar({back:hrefCar(car),title:t.name,sub:car.name,actions}),body);
+}
+
+/* ---------- Editor ---------- */
+function selectHtml(k,opts,v){
+  const cur=v??opts[0];
+  return `<select class="in" data-f="${k}">${opts.map(o=>`<option${o===cur?' selected':''}>${E(o)}</option>`).join('')}</select>`;
+}
+function numInput(k,v,neg){
+  return `<input class="in num" data-f="${k}" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" ${neg?'data-neg="1" ':''}value="${E(v??'')}" placeholder="–">`;
+}
+function fieldHtml(f,d){
+  if(f.show&&!f.show(d))return '';
+  let unit=f.u&&f.u!=='value'?f.u:'';
+  if(f.u==='speed')unit=d.su==='mph'?'mph':(d.su==='km/h'?'km/h':'km/h or mph');
+  const lab=`<label class="fl">${E(f.l)}${unit?` <em>${E(unit)}</em>`:''}</label>`;
+  let ctl='',tint=null,wide=false;
+  if(f.t==='n')ctl=numInput(f.k,d[f.k],f.neg);
+  else if(f.t==='fr'){
+    const fo=f.front?f.front(d):true,ro=f.rear?f.rear(d):true;
+    if(!fo&&!ro)return '';
+    ctl=`<div class="pair">${fo?`<label class="pl"><span>F</span>${numInput(f.k+'F',d[f.k+'F'],f.neg)}</label>`:''}${ro?`<label class="pl"><span>R</span>${numInput(f.k+'R',d[f.k+'R'],f.neg)}</label>`:''}</div>`;
+  }
+  else if(f.t==='s'){
+    ctl=selectHtml(f.k,f.o,d[f.k]);
+    if(f.part||f.o===TIERS)tint=TIER_COL[d[f.k]]||null;
+    else if(f.tire)tint=TIRE_COL[d[f.k]]||null;
+  }
+  else if(f.t==='sfr')ctl=`<div class="pair"><label class="pl"><span>F</span>${selectHtml(f.k+'F',f.o,d[f.k+'F'])}</label><label class="pl"><span>R</span>${selectHtml(f.k+'R',f.o,d[f.k+'R'])}</label></div>`;
+  else if(f.t==='x')ctl=`<input class="in" data-f="${f.k}" maxlength="60" autocomplete="off" value="${E(d[f.k]||'')}" placeholder="–">`;
+  else if(f.t==='g'){
+    const n=clamp(d.ng|0,0,10);wide=true;
+    ctl=n?`<div class="gears">${Array.from({length:n},(_,i)=>`<label class="gc"><span>Gear ${i+1}</span>${numInput('g'+(i+1),d['g'+(i+1)],false)}</label>`).join('')}</div>`:'<p class="muted tiny">Set the number of gears above first.</p>';
+  }
+  return `<div class="fld${tint?' tint':''}${wide?' wide':''}" data-row="${f.k}"${tint?` style="--tint:${tint}"`:''}>${lab}<div class="fc">${ctl}</div></div>`;
+}
+function sectionBody(sec,d){
+  let h='';
+  if(sec.p)h+=`<h3 class="grp">Parts</h3><div class="fgroup">${sec.p.map(p=>fieldHtml(partDef(p),d)).join('')}</div>`;
+  h+=`<h3 class="grp">${sec.id==='stats'?'Values':'Tuning values'}</h3><div class="fgroup">${sec.f.map(f=>fieldHtml(f,d)).join('')}</div>`;
+  if(sec.id==='body')h+=`<div class="card wdprev" id="wdprev">${wdSvg(d.wd)}</div>`;
+  return h;
+}
+function infoBody(t){
+  return `<h3 class="grp">Tune</h3><div class="fgroup"><div class="fld"><label class="fl">Tune name</label><div class="fc"><input class="in" data-info="name" maxlength="60" value="${E(t.name)}"></div></div>`+
+    `<div class="fld"><label class="fl">Class</label><div class="fc"><select class="in" data-info="cls">${CLASSES.map(c=>`<option${c===t.cls?' selected':''}>${c}</option>`).join('')}</select></div></div>`+
+    `<div class="fld wide"><label class="fl">Tags</label><div class="fc"><div class="chips">${TAGS.map(x=>`<button class="chip${t.tags.includes(x)?' on':''}" data-act="tag" data-tag="${x}" aria-pressed="${t.tags.includes(x)}">${x}</button>`).join('')}</div></div></div>`+
+    `<div class="fld wide"><label class="fl">Notes</label><div class="fc"><textarea class="in ta" data-info="notes" rows="5" maxlength="2000" placeholder="Handling, where it works best, what to try next">${E(t.notes)}</textarea></div></div></div>`;
+}
+function viewEdit(S){
+  const car=findCar(S.db,S.route.car),t=findTune(car,S.route.tune);
+  if(!t)return missing(S.route,'Tune');
+  const sec=S.route.sec||'info';
+  const tabs=`<div class="stabs" role="tablist">`+
+    `<a class="stab${sec==='info'?' on':''}" role="tab" href="${hrefEdit(car,t,'info')}" aria-selected="${sec==='info'}">Info</a>`+
+    SEC.map(s=>{const b=filled(s,t.d);return `<a class="stab${sec===s.id?' on':''}" role="tab" href="${hrefEdit(car,t,s.id)}" aria-selected="${sec===s.id}">${E(s.t)}<i class="num">${b.n}/${b.t}</i></a>`}).join('')+`</div>`;
+  const cur=SEC.find(s=>s.id===sec);
+  const body=`<div id="editbody">${cur?sectionBody(cur,t.d):infoBody(t)}</div>`;
+  return pageWrap(S.route,topbar({back:hrefTune(car,t),title:'Edit tune',sub:car.name+' · '+t.name,actions:`<span class="saved" id="saved" role="status"></span><a class="btn pri sm" href="${hrefTune(car,t)}">${ic('check')}<span class="lab">Done</span></a>`,tabs}),body,{hideNav:true});
+}
+
+/* ---------- Compare ---------- */
+const BETTER={wt:'low',hp:'high',top:'high',acc:'low',gs:'low',pw:'high'};
+function diffRows(dA,dB,onlyDiff){
+  const secs=[];
+  const txt=v=>isSet(v)?String(v):null;
+  SEC.forEach(s=>{
+    const rows=[];
+    const add=(label,a,b,o={})=>{
+      const has=a!=null||b!=null;if(!has)return;
+      const diff=String(a)!==String(b);
+      if(onlyDiff&&!diff)return;
+      let delta=null,better=null;
+      if(num(a)&&num(b)&&a!==b){delta=b-a;const dir=BETTER[o.k];if(dir)better=(dir==='high'?b>a:b<a)?'b':'a'}
+      rows.push({label,a:a==null?'—':(num(a)?fxt(a):a),b:b==null?'—':(num(b)?fxt(b):b),delta,better,diff,unit:o.unit||'',tier:!!o.tier});
+    };
+    (s.p||[]).forEach(p=>{const f=partDef(p);add(f.l,txt(dA[f.k]),txt(dB[f.k]),{tier:true})});
+    s.f.forEach(f=>{
+      const vis=d=>!(f.show&&!f.show(d));
+      const u=f.u&&f.u!=='value'?f.u:'';
+      if(f.t==='n')add(f.l,vis(dA)&&num(dA[f.k])?dA[f.k]:null,vis(dB)&&num(dB[f.k])?dB[f.k]:null,{k:f.k,unit:u==='speed'?'':u});
+      else if(f.t==='fr'){
+        ['F','R'].forEach(sd=>{
+          const ok=d=>vis(d)&&(sd==='F'?(f.front?f.front(d):true):(f.rear?f.rear(d):true));
+          add(f.l+' '+sd,ok(dA)&&num(dA[f.k+sd])?dA[f.k+sd]:null,ok(dB)&&num(dB[f.k+sd])?dB[f.k+sd]:null,{unit:u});
+        });
+      }
+      else if(f.t==='s')add(f.l,vis(dA)?txt(dA[f.k]):null,vis(dB)?txt(dB[f.k]):null,{tier:!!f.tire});
+      else if(f.t==='sfr')['F','R'].forEach(sd=>add(f.l+' '+sd,vis(dA)?txt(dA[f.k+sd]):null,vis(dB)?txt(dB[f.k+sd]):null));
+      else if(f.t==='x')add(f.l,vis(dA)&&dA[f.k]?dA[f.k]:null,vis(dB)&&dB[f.k]?dB[f.k]:null);
+      else if(f.t==='g'){const a=gearsOf(dA),b=gearsOf(dB),n=Math.max(a.length,b.length);for(let i=0;i<n;i++)add('Gear '+(i+1),a[i]??null,b[i]??null)}
+    });
+    if(rows.length)secs.push({sec:s.t,rows});
+  });
+  return secs;
+}
+function deltaTiles(dA,dB){
+  const mk=(label,a,b,fmt,key,unit)=>{
+    let cls='',dl='';
+    if(num(a)&&num(b)){const x=b-a;if(x!==0){dl=(x>0?'+':'−')+fmt(Math.abs(x));const dir=BETTER[key];cls=dir?((dir==='high'?x>0:x<0)?' good':' bad'):''}else dl='same'}
+    return `<div class="dt"><span class="rl">${label}</span><div class="dv num"><b>${num(a)?fmt(a):'—'}</b><i>${num(b)?fmt(b):'—'}</i></div><span class="dd num${cls}">${dl||'—'}</span></div>`;
+  };
+  return `<div class="dts">${[
+    mk('Power / weight (hp/kg)',hpPerKg(dA),hpPerKg(dB),v=>v.toFixed(3),'pw'),
+    mk('Power (hp)',dA.hp,dB.hp,v=>fxt(v),'hp'),
+    mk('Weight (kg)',dA.wt,dB.wt,v=>fxt(v),'wt'),
+    mk('Top speed (km/h)',topKmh(dA),topKmh(dB),v=>fx(v),'top'),
+    mk('Acceleration',dA.acc,dB.acc,v=>fxt(v),'acc'),
+    mk('Gear shift (s)',dA.gs,dB.gs,v=>fxt(v),'gs')
+  ].join('')}</div>`;
+}
+function viewCompare(S){
+  const db=S.db,all=allTunes(db);
+  const top=topbar({title:'Compare',sub:'Any two tunes, same car or not'});
+  if(all.length<2)return pageWrap(S.route,top,`<div class="empty"><h2>Two tunes needed</h2><p>Create at least two tunes, on the same car or different ones, then compare them side by side.</p><a class="btn pri" href="#/">Go to Garage</a></div>`);
+  let A=resolveRef(db,S.route.a),B=resolveRef(db,S.route.b);
+  if(!A)A={car:all[0].car,tune:all[0].tune};
+  if(!B||B.tune.id===A.tune.id){const o=all.find(x=>x.tune.id!==A.tune.id&&x.car.id===A.car.id)||all.find(x=>x.tune.id!==A.tune.id);B=o?{car:o.car,tune:o.tune}:null}
+  if(!B)return pageWrap(S.route,top,`<div class="empty"><p>Need a second tune to compare.</p></div>`);
+  const refA=refOf(A.car.id,A.tune.id),refB=refOf(B.car.id,B.tune.id);
+  const opts=sel=>db.cars.filter(c=>c.tunes.length).map(c=>`<optgroup label="${E(c.name)}">${c.tunes.map(t=>{const r=refOf(c.id,t.id);return `<option value="${r}"${r===sel?' selected':''}>${E(t.name)}</option>`}).join('')}</optgroup>`).join('');
+  const nm=x=>x.car.name+' · '+x.tune.name;
+  const pickers=`<section class="card cmp-pick"><div class="pk"><span class="key a"></span><label class="sr" for="cmpA">Tune A</label><select class="in" id="cmpA" data-cmp="a">${opts(refA)}</select></div><div class="pk"><span class="key b"></span><label class="sr" for="cmpB">Tune B</label><select class="in" id="cmpB" data-cmp="b">${opts(refB)}</select></div><button class="btn sm" data-act="cmp-swap" data-a="${refA}" data-b="${refB}">${ic('compare')}Swap</button></section>`;
+  const dA=A.tune.d,dB=B.tune.d;
+  const rd=[{name:nm(A),vals:radarVals(dA)},{name:nm(B),vals:radarVals(dB)}];
+  const legend=`<div class="legend"><span><i class="key a"></i>${E(nm(A))}</span><span><i class="key b"></i>${E(nm(B))}</span></div>`;
+  const tq=torqueSvg([{vals:torqueOf(dA)},{vals:torqueOf(dB)}]);
+  const gs=gearsSvg([{vals:gearsOf(dA)},{vals:gearsOf(dB)}]);
+  const secs=diffRows(dA,dB,S.cmpDiff),nDiff=secs.reduce((n,s)=>n+s.rows.filter(r=>r.diff).length,0);
+  const table=secs.length?secs.map(s=>`<h4 class="bal-sec">${E(s.sec)}</h4><div class="dtab">${s.rows.map(r=>`<div class="dr${r.diff?' chg':''}"><span class="dl">${E(r.label)}${r.unit?` <em>${E(r.unit)}</em>`:''}</span><span class="dc num${r.better==='a'?' win':''}">${r.tier&&r.a!=='—'?`<u style="--tint:${TIER_COL[r.a]||TIRE_COL[r.a]||'var(--tx3)'}"></u>`:''}${E(r.a)}</span><span class="dc num${r.better==='b'?' win':''}">${r.tier&&r.b!=='—'?`<u style="--tint:${TIER_COL[r.b]||TIRE_COL[r.b]||'var(--tx3)'}"></u>`:''}${E(r.b)}</span><span class="dx num">${r.delta==null?'':(r.delta>0?'+':'−')+fxt(Math.abs(r.delta))}</span></div>`).join('')}</div>`).join(''):`<p class="muted">${S.cmpDiff?'These two tunes have identical values.':'No values to show yet.'}</p>`;
+  const body=pickers+legend+deltaTiles(dA,dB)+
+    `<div class="grid2"><section class="card"><h3>Performance profile</h3>${radarSvg(RADAR_AXES,rd,PAL_APP,{label:'Radar comparison'})}<p class="cap">Fixed scales, so shapes are comparable. Solid is A, dashed is B.</p></section>`+
+    `<section class="card"><h3>Weight distribution</h3><div class="wdpair"><div><small>${E(A.tune.name)}</small>${wdSvg(dA.wd,PAL_APP,{col:'var(--acc)'})}</div><div><small>${E(B.tune.name)}</small>${wdSvg(dB.wd,PAL_APP,{col:'var(--b)'})}</div></div></section>`+
+    (tq?`<section class="card"><h3>Torque curve</h3>${tq}</section>`:'')+(gs?`<section class="card"><h3>Gearing</h3>${gs}</section>`:'')+`</div>`+
+    `<section class="card"><div class="cardhead"><h3>Every value</h3><button class="chip${S.cmpDiff?' on':''}" data-act="cmp-diff" aria-pressed="${S.cmpDiff}">Differences only</button></div><p class="cap">${nDiff} difference${nDiff===1?'':'s'}. Change is B minus A. Green marks the better side where a lower or higher value is clearly better.</p><div class="dhead"><span></span><span class="key a"></span><span class="key b"></span><span>Change</span></div>${table}</section>`;
+  return pageWrap(S.route,top,body);
+}
+
+/* ---------- Settings ---------- */
+function viewSettings(S){
+  const db=S.db,nT=db.cars.reduce((n,c)=>n+c.tunes.length,0),th=db.prefs.theme;
+  const seg=(v,l)=>`<button class="segb${th===v?' on':''}" data-act="theme" data-v="${v}" aria-pressed="${th===v}">${l}</button>`;
+  const body=`<section class="card"><h3>Appearance</h3><div class="seg" role="group" aria-label="Theme">${seg('system','System')}${seg('light','Light')}${seg('dark','Dark')}</div></section>`+
+    `<section class="card"><h3>Your data</h3><p class="muted">${db.cars.length} car${db.cars.length===1?'':'s'}, ${nT} tune${nT===1?'':'s'}. Everything is stored on this device only. Back up regularly, because browsers can clear storage.</p><div class="row-btns"><button class="btn" data-act="backup">${ic('download')}Back up everything</button><button class="btn" data-act="open-import">${ic('upload')}Import or restore</button></div></section>`+
+    `<section class="card"><h3>Danger zone</h3><p class="muted">Erase every car and tune from this device. This can't be undone, so back up first.</p><button class="btn danger" data-act="open-erase">${ic('trash')}Erase all data</button></section>`+
+    `<section class="card"><h3>About</h3><p class="muted">CarX Garage ${APP_VERSION}. A tune ledger for CarX Street: keep several tunes per car, compare them, and share them. Works offline once loaded. On a phone, use Share, then Add to Home Screen.</p></section>`;
+  return pageWrap(S.route,topbar({title:'Settings'}),body);
+}
+
+/* ---------- Sheets ---------- */
+function sheetFrame(title,body,o={}){
+  return `<div class="scrim" data-act="close"><div class="sheet" role="dialog" aria-modal="true" aria-label="${E(title)}"><div class="sheet-h"><h2>${E(title)}</h2><button class="ibtn" data-act="close" aria-label="Close">${ic('x')}</button></div>${body}${o.foot?`<div class="sheet-f">${o.foot}</div>`:''}</div></div>`;
+}
+function sheetHtml(S){
+  const sh=S.sheet;if(!sh)return '';
+  const db=S.db;
+  switch(sh.type){
+    case 'car-new':case 'car-rename':{
+      const ren=sh.type==='car-rename',car=ren?findCar(db,sh.car):null;
+      return sheetFrame(ren?'Rename car':'Add a car',`<label class="fl" for="s-name">Car name</label><input class="in" id="s-name" data-s="name" data-enter="submit" maxlength="60" autocomplete="off" placeholder="e.g. Nissan Silvia S15" value="${E(car?car.name:'')}">`,
+        {foot:`<button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="submit">${ren?'Save':'Add car'}</button>`});
+    }
+    case 'tune-new':{
+      const car=findCar(db,sh.car);if(!car)return '';
+      return sheetFrame('New tune',`<label class="fl" for="s-name">Tune name</label><input class="in" id="s-name" data-s="name" data-enter="submit" maxlength="60" autocomplete="off" placeholder="e.g. Drift setup">`+
+        `<label class="fl" for="s-cls">Class</label><select class="in" id="s-cls" data-s="cls">${CLASSES.map(c=>`<option>${c}</option>`).join('')}</select>`+
+        `<label class="fl" for="s-from">Start from</label><select class="in" id="s-from" data-s="from"><option value="">Blank tune</option>${car.tunes.map(t=>`<option value="${t.id}"${sh.from===t.id?' selected':''}>Copy of ${E(t.name)}</option>`).join('')}</select>`,
+        {foot:`<button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="submit">Create tune</button>`});
+    }
+    case 'confirm':
+      return sheetFrame(sh.title,`<p class="muted">${E(sh.body)}</p>`,{foot:`<button class="btn" data-act="close">Cancel</button><button class="btn ${sh.danger?'danger solid':'pri'}" data-act="${sh.act}" data-car="${sh.car||''}" data-tune="${sh.tune||''}">${E(sh.label)}</button>`});
+    case 'menu':
+      return sheetFrame(sh.title,`<div class="menu">${sh.items.map(i=>`<button class="mi${i.danger?' danger':''}" data-act="${i.act}" data-car="${i.car||''}" data-tune="${i.tune||''}">${ic(i.icon)}<span>${E(i.label)}</span></button>`).join('')}</div>`);
+    case 'share':
+      return sheetFrame(sh.scope==='tune'?'Share tune':'Share car',`<p class="muted">${E(sh.name)}</p><div class="share-grid">`+
+        (S.canShare?`<button class="btn pri" data-act="share-native">${ic('share')}Share…</button>`:'')+
+        `<button class="btn" data-act="copy-code">${ic('copy')}Copy code</button><button class="btn" data-act="copy-link">${ic('link')}Copy link</button>`+
+        (sh.scope==='tune'?`<button class="btn" data-act="save-image">${ic('image')}Save image</button>`:'')+
+        `<button class="btn" data-act="save-file">${ic('download')}Download file</button></div><label class="fl" for="s-code">Share code</label><textarea class="in ta code" id="s-code" readonly rows="4">${E(sh.code)}</textarea><p class="cap">Anyone can paste the code, or open the link, in CarX Garage to import it.</p>`);
+    case 'import':
+      return sheetFrame('Import tunes',`<p class="muted">Paste a share code or link, or choose a file. Works with files from the previous version of this app too.</p><label class="fl" for="s-code">Share code or link</label><textarea class="in ta code" id="s-code" data-s="code" rows="4" placeholder="Paste here">${E(sh.prefill||'')}</textarea><label class="fl" for="file-in">Or a file</label><input class="in file" id="file-in" type="file" accept=".json,.txt,application/json,text/plain" data-file="import">`,
+        {foot:`<button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="submit">Import</button>`});
+    case 'log':
+      return sheetFrame('Add test entry',`<label class="fl" for="s-title">Event or track</label><input class="in" id="s-title" data-s="title" maxlength="80" autocomplete="off" placeholder="e.g. Harbor sprint"><label class="fl" for="s-result">Result</label><input class="in" id="s-result" data-s="result" maxlength="40" autocomplete="off" placeholder="e.g. 1:32.4"><label class="fl" for="s-note">Note</label><input class="in" id="s-note" data-s="note" data-enter="submit" maxlength="300" autocomplete="off" placeholder="Optional">`,
+        {foot:`<button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="submit">Add entry</button>`});
+    case 'history':{
+      const t=findTune(findCar(db,sh.car),sh.tune);if(!t)return '';
+      return sheetFrame('Version history',t.hist.length?`<p class="muted">Restoring saves your current version first, so a restore can be undone.</p><div class="hist">${t.hist.map((h,i)=>`<div class="hrow"><div><b>${new Date(h.t).toLocaleString()}</b><p class="num">${E(h.name)} · ${E(h.cls)} · ${hpPerKg(h.d)!=null?hpPerKg(h.d).toFixed(3)+' hp/kg':'no power data'} · ${Math.round(completion(h.d)*100)}% complete</p></div><button class="btn sm" data-act="restore" data-car="${sh.car}" data-tune="${sh.tune}" data-i="${i}">Restore</button></div>`).join('')}</div>`:'<p class="muted">No versions yet.</p>');
+    }
+  }
+  return '';
+}
+const toastHtml=S=>S.toast?`<div class="toast" role="status"><span>${E(S.toast.msg)}</span>${S.toast.act?`<button data-act="${S.toast.act}">${E(S.toast.label||'Undo')}</button>`:''}</div>`:'';
+
+const VIEWS={garage:viewGarage,car:viewCar,tune:viewTune,edit:viewEdit,compare:viewCompare,settings:viewSettings};
+function viewFor(S){return (VIEWS[S.route.name]||viewGarage)(S)+sheetHtml(S)+toastHtml(S)}
+
+/* ==========================================================================
+   Controller: state, rendering, routing, actions. Anything that touches the
+   page goes through a few tiny helpers so the logic can be tested headless.
+   ========================================================================== */
+const S_STATE={db:null,route:{name:'garage'},hash:null,q:'',sheet:null,toast:null,undo:null,cmpDiff:true,canShare:false};
+const ST=S_STATE;
+let rootEl=null,storeRef=null,toastTimer=null,savedTimer=null,padTarget=null;
+const $=id=>document.getElementById(id);
+const slug=s=>String(s||'file').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'file';
+const today=()=>new Date().toISOString().slice(0,10);
+
+/* ---------- persistence and feedback ---------- */
+function persist(){
+  const ok=saveDB(storeRef,ST.db);
+  if(!ok)toast('Could not save. Browser storage may be full or blocked.');
+  else{const el=$('saved');if(el){el.textContent='Saved';clearTimeout(savedTimer);savedTimer=setTimeout(()=>{const e=$('saved');if(e)e.textContent=''},1600)}}
+  return ok;
+}
+function toast(msg,act,label,ms){
+  ST.toast={msg,act:act||null,label:label||'Undo'};
+  renderToast();clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{ST.toast=null;renderToast()},ms||(act?7000:3200));
+}
+function renderToast(){const el=$('toast');if(el)el.innerHTML=toastHtml(ST)}
+function applyTheme(){
+  const pref=ST.db?ST.db.prefs.theme:'system';
+  let mode=pref;
+  if(pref==='system')mode=(typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';
+  document.documentElement.dataset.theme=mode;
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',mode==='dark'?'#0E1012':'#F3F1EC');
+}
+
+/* ---------- render ---------- */
+function render(){
+  if(!rootEl)return;
+  rootEl.innerHTML=(VIEWS[ST.route.name]||viewGarage)(ST)+sheetHtml(ST);
+  if(ST.sheet){const f=rootEl.querySelector('.sheet [data-s]');if(f&&ST.sheet.type!=='import'&&ST.sheet.type!=='log')try{f.focus()}catch(e){}}
+}
+function onRoute(){
+  const h=(typeof location!=='undefined'&&location.hash)||'';
+  if(ST.hash===h&&ST.route)return;
+  ST.hash=h;ST.route=parseHash(h);ST.sheet=null;
+  if(ST.route.name==='tune'){const car=findCar(ST.db,ST.route.car);if(findTune(car,ST.route.tune)){touchRecent(ST.db,car.id,ST.route.tune);persist()}}
+  render();
+  if(typeof scrollTo==='function')try{scrollTo(0,0)}catch(e){}
+}
+function go(to){
+  if(typeof location!=='undefined'&&location.hash!==to)location.hash=to;
+  onRoute();
+}
+const curTune=()=>{const car=findCar(ST.db,ST.route.car),tune=findTune(car,ST.route.tune);return tune?{car,tune}:null};
+
+/* ---------- editing ---------- */
+function parseNum(raw,neg){
+  let t=String(raw).trim().replace(',','.');
+  if(!neg)t=t.replace(/^-/,'');
+  if(t===''||t==='-'||t==='.'||t==='-.')return{clear:true};
+  if(!/^-?\d*\.?\d*$/.test(t))return null;
+  const n=Number(t);
+  return isFinite(n)?{v:n}:null;
+}
+const RERENDER_KEYS=new Set(['dr','poF','poR','pf','pfF','pfR','tb','ng','su','p:Differential','p:Front dampers','p:Rear dampers']);
+/* Pure: apply one field edit to a tune. Returns {changed, rerender}. */
+function applyField(tune,key,raw,neg){
+  const r=REG[key];if(!r)return{changed:false,rerender:false};
+  const before=JSON.stringify(tune.d[key]);
+  if(r.t==='n'){
+    const p=parseNum(raw,neg);if(!p)return{changed:false,rerender:false};
+    if(p.clear)delete tune.d[key];else tune.d[key]=p.v;
+  }else if(r.t==='s'){
+    if(!r.o.includes(raw))return{changed:false,rerender:false};
+    if(raw==='N/A')delete tune.d[key];else tune.d[key]=raw;
+  }else if(r.t==='x'){
+    const s=String(raw).slice(0,60);if(s==='')delete tune.d[key];else tune.d[key]=s;
+  }
+  const changed=JSON.stringify(tune.d[key])!==before;
+  if(changed)tune.up=Date.now();
+  return{changed,rerender:changed&&(RERENDER_KEYS.has(key)||key.startsWith('p:')&&['p:Differential','p:Front dampers','p:Rear dampers'].includes(key))};
+}
+function applyInfo(tune,field,raw){
+  if(field==='name'){tune.name=String(raw).slice(0,60)||'Untitled tune'}
+  else if(field==='cls'){if(!CLASSES.includes(raw))return false;tune.cls=raw}
+  else if(field==='notes'){tune.notes=String(raw).slice(0,2000)}
+  else return false;
+  tune.up=Date.now();return true;
+}
+function liveRefresh(car,tune,key){
+  if(typeof document==='undefined'||!rootEl)return;
+  const sec=SEC.find(s=>s.id===ST.route.sec);
+  const tabCount=rootEl.querySelector('.stab.on i');
+  if(tabCount&&sec){const b=filled(sec,tune.d);tabCount.textContent=b.n+'/'+b.t}
+  if(key==='wd'){const w=$('wdprev');if(w)w.innerHTML=wdSvg(tune.d.wd)}
+}
+function rerenderBody(){
+  const c=curTune(),b=$('editbody');if(!c||!b)return;
+  const sec=SEC.find(s=>s.id===ST.route.sec);
+  b.innerHTML=sec?sectionBody(sec,c.tune.d):infoBody(c.tune);
+  const tabs=rootEl.querySelectorAll('.stab i');
+  tabs.forEach((el,i)=>{const s=SEC[i];if(s){const x=filled(s,c.tune.d);el.textContent=x.n+'/'+x.t}});
+}
+function fieldEvent(target,fromSelect){
+  const c=curTune();if(!c||ST.route.name!=='edit')return;
+  const key=target.dataset.f;
+  snapshot(c.tune);
+  const res=applyField(c.tune,key,target.value,target.dataset.neg==='1');
+  if(!res.changed&&!(target.tagName==='SELECT'))return;
+  c.car.up=Date.now();persist();
+  if(res.rerender){rerenderBody();return}
+  if(fromSelect&&target.tagName==='SELECT'){
+    const row=target.closest('.fld');
+    if(row){const col=tierColor(key,target.value)||(REG[key]&&key==='tt'?TIRE_COL[target.value]:null);row.classList.toggle('tint',!!col);if(col)row.style.setProperty('--tint',col);else row.style.removeProperty('--tint')}
+  }
+  liveRefresh(c.car,c.tune,key);
+}
+function infoEvent(target){
+  const c=curTune();if(!c)return;
+  snapshot(c.tune);
+  if(applyInfo(c.tune,target.dataset.info,target.value)){c.car.up=Date.now();persist()}
+}
+
+/* ---------- sharing and files ---------- */
+function downloadBlob(blob,name){
+  const u=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),3000);
+}
+function svgToPng(svg,w,h){
+  return new Promise((res,rej)=>{
+    const img=new Image(),url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
+    img.onload=()=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);URL.revokeObjectURL(url);cv.toBlob(b=>b?res(b):rej(new Error('Could not create image')),'image/png')};
+    img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('Could not render image'))};
+    img.src=url;
+  });
+}
+async function copyText(text){
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(text);return true}}catch(e){}
+  try{const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();return ok}catch(e){return false}
+}
+function openShare(scope,carId,tuneId){
+  const car=findCar(ST.db,carId),t=findTune(car,tuneId);
+  if(!car||(scope==='tune'&&!t))return;
+  const code=encodePayload(scope==='tune'?payloadTune(car,t):payloadCar(car));
+  const base=(typeof location!=='undefined'?location.href.split('#')[0]:'');
+  ST.sheet={type:'share',scope,car:carId,tune:tuneId||'',name:scope==='tune'?car.name+' · '+t.name:car.name+' ('+car.tunes.length+' tunes)',code,link:base+'#t='+code};
+}
+function importText(text){
+  const items=parsePayload(text);
+  if(!items.length){toast('No tunes found in that code or file.');return false}
+  const res=importItems(ST.db,items);
+  persist();ST.sheet=null;
+  const car=res.last?findCar(ST.db,res.last.car):null;
+  toast('Imported '+res.tunes+' tune'+(res.tunes===1?'':'s')+(res.cars?' and '+res.cars+' new car'+(res.cars===1?'':'s'):''));
+  go(car?hrefCar(car):'#/');
+  return true;
+}
+
+/* ---------- actions ---------- */
+const MENU_TUNE=(car,t)=>({type:'menu',title:t.name,items:[
+  {label:'Open',icon:'chev',act:'open-tune',car:car.id,tune:t.id},
+  {label:'Edit values',icon:'edit',act:'edit-tune',car:car.id,tune:t.id},
+  {label:car.activeId===t.id?'Already equipped':'Mark as equipped',icon:'star',act:'activate',car:car.id,tune:t.id},
+  {label:'Duplicate as new tune',icon:'copy',act:'dup-tune',car:car.id,tune:t.id},
+  {label:'Share…',icon:'share',act:'open-share',car:car.id,tune:t.id},
+  {label:'Delete tune',icon:'trash',act:'ask-del-tune',car:car.id,tune:t.id,danger:true}]});
+const ACT={
+  'close'(){ST.sheet=null},
+  'theme'(d){if(['system','light','dark'].includes(d.v)){ST.db.prefs.theme=d.v;persist();applyTheme()}},
+  'open-car-new'(){ST.sheet={type:'car-new'}},
+  'open-tune-new'(d){if(findCar(ST.db,d.car))ST.sheet={type:'tune-new',car:d.car,from:d.from||''}},
+  'menu-car'(d){
+    const car=findCar(ST.db,d.car);if(!car)return;
+    ST.sheet={type:'menu',title:car.name,items:[
+      {label:'Rename car',icon:'edit',act:'open-car-rename',car:car.id},
+      {label:'Share all tunes',icon:'share',act:'open-share-car',car:car.id},
+      {label:'Delete car',icon:'trash',act:'ask-del-car',car:car.id,danger:true}]};
+  },
+  'menu-tune'(d){const car=findCar(ST.db,d.car),t=findTune(car,d.tune);if(t)ST.sheet=MENU_TUNE(car,t)},
+  'open-car-rename'(d){if(findCar(ST.db,d.car))ST.sheet={type:'car-rename',car:d.car}},
+  'open-share'(d){openShare('tune',d.car,d.tune)},
+  'open-share-car'(d){openShare('car',d.car,'')},
+  'open-import'(){ST.sheet={type:'import'}},
+  'open-log'(d){if(findTune(findCar(ST.db,d.car),d.tune))ST.sheet={type:'log',car:d.car,tune:d.tune}},
+  'open-history'(d){if(findTune(findCar(ST.db,d.car),d.tune))ST.sheet={type:'history',car:d.car,tune:d.tune}},
+  'open-tune'(d){const car=findCar(ST.db,d.car),t=findTune(car,d.tune);ST.sheet=null;if(t)go(hrefTune(car,t))},
+  'edit-tune'(d){const car=findCar(ST.db,d.car),t=findTune(car,d.tune);ST.sheet=null;if(t)go(hrefEdit(car,t,'info'))},
+  'activate'(d){
+    const car=findCar(ST.db,d.car);if(!car||!findTune(car,d.tune))return;
+    car.activeId=d.tune;car.up=Date.now();persist();ST.sheet=null;toast('Marked as equipped');
+  },
+  'dup-tune'(d){
+    const car=findCar(ST.db,d.car),t=findTune(car,d.tune);if(!t)return;
+    const n=addTune(car,{name:t.name+' copy',cls:t.cls},t);persist();ST.sheet=null;
+    toast('Duplicated. You are now on the copy.');go(hrefTune(car,n));
+  },
+  'ask-del-tune'(d){
+    const car=findCar(ST.db,d.car),t=findTune(car,d.tune);if(!t)return;
+    ST.sheet={type:'confirm',title:'Delete this tune?',body:`"${t.name}" will be removed from ${car.name}. You can undo right after.`,act:'del-tune',label:'Delete tune',danger:true,car:car.id,tune:t.id};
+  },
+  'del-tune'(d){
+    const car=findCar(ST.db,d.car);if(!car)return;
+    const r=removeTune(car,d.tune);if(!r)return;
+    ST.undo={kind:'tune',car:car.id,...r};persist();ST.sheet=null;
+    toast('Tune deleted','undo','Undo');
+    if(ST.route.name==='tune'||ST.route.name==='edit')go(hrefCar(car));
+  },
+  'ask-del-car'(d){
+    const car=findCar(ST.db,d.car);if(!car)return;
+    ST.sheet={type:'confirm',title:'Delete this car?',body:`"${car.name}" and its ${car.tunes.length} tune${car.tunes.length===1?'':'s'} will be removed. You can undo right after.`,act:'del-car',label:'Delete car',danger:true,car:car.id};
+  },
+  'del-car'(d){
+    const r=removeCar(ST.db,d.car);if(!r)return;
+    ST.undo={kind:'car',...r};persist();ST.sheet=null;toast('Car deleted','undo','Undo');go('#/');
+  },
+  'undo'(){
+    const u=ST.undo;if(!u)return;
+    if(u.kind==='tune'){const car=findCar(ST.db,u.car);if(car){car.tunes.splice(Math.min(u.idx,car.tunes.length),0,u.tune);if(u.wasActive||!car.activeId)car.activeId=u.tune.id}}
+    else if(u.kind==='car'){ST.db.cars.splice(Math.min(u.idx,ST.db.cars.length),0,u.car)}
+    ST.undo=null;persist();ST.toast=null;renderToast();toast('Restored');
+  },
+  'tag'(d){
+    const c=curTune();if(!c||!TAGS.includes(d.tag))return;
+    snapshot(c.tune);
+    c.tune.tags=c.tune.tags.includes(d.tag)?c.tune.tags.filter(x=>x!==d.tag):[...c.tune.tags,d.tag];
+    c.tune.up=Date.now();c.car.up=Date.now();persist();
+  },
+  'del-log'(d){
+    const t=findTune(findCar(ST.db,d.car),d.tune);if(!t)return;
+    t.log=t.log.filter(l=>l.id!==d.log);persist();
+  },
+  'restore'(d){
+    const car=findCar(ST.db,d.car),t=findTune(car,d.tune);
+    if(t&&restoreSnapshot(t,+d.i)){car.up=Date.now();persist();ST.sheet=null;toast('Version restored. Your previous version was saved.')}
+  },
+  'cmp-diff'(){ST.cmpDiff=!ST.cmpDiff},
+  'cmp-swap'(d){go(hrefCompare(d.b,d.a))},
+  'copy-code'(){if(ST.sheet&&ST.sheet.code)copyText(ST.sheet.code).then(ok=>toast(ok?'Code copied':'Could not copy. Select the code and copy it.'));return false},
+  'copy-link'(){if(ST.sheet&&ST.sheet.link)copyText(ST.sheet.link).then(ok=>toast(ok?'Link copied':'Could not copy the link.'));return false},
+  'save-file'(){
+    const sh=ST.sheet;if(!sh)return false;
+    const car=findCar(ST.db,sh.car),t=findTune(car,sh.tune);
+    const p=sh.scope==='tune'?payloadTune(car,t):payloadCar(car);
+    downloadBlob(new Blob([JSON.stringify(p,null,1)],{type:'application/json'}),'carx-'+slug(sh.name)+'.json');
+    return false;
+  },
+  'save-image'(){
+    const sh=ST.sheet;if(!sh)return false;
+    const car=findCar(ST.db,sh.car),t=findTune(car,sh.tune);if(!t)return false;
+    svgToPng(shareCardSvg(car,t),1080,1350).then(b=>downloadBlob(b,'carx-'+slug(car.name+'-'+t.name)+'.png')).catch(()=>toast('Could not create the image on this browser.'));
+    return false;
+  },
+  'share-native'(){
+    const sh=ST.sheet;if(!sh||!navigator.share)return false;
+    const car=findCar(ST.db,sh.car),t=findTune(car,sh.tune);
+    const data={title:'CarX Garage: '+sh.name,text:'Open this link in CarX Garage to import the tune.',url:sh.link};
+    const go2=files=>navigator.share(files?{...data,files}:data).catch(()=>{});
+    if(sh.scope==='tune'&&t&&typeof File==='function'&&navigator.canShare){
+      svgToPng(shareCardSvg(car,t),1080,1350).then(b=>{const f=new File([b],'carx-tune.png',{type:'image/png'});return navigator.canShare({files:[f]})?go2([f]):go2(null)}).catch(()=>go2(null));
+    }else go2(null);
+    return false;
+  },
+  'backup'(){
+    const n=ST.db.cars.reduce((s,c)=>s+c.tunes.length,0);
+    downloadBlob(new Blob([JSON.stringify(payloadAll(ST.db),null,1)],{type:'application/json'}),'carx-garage-backup-'+today()+'.json');
+    toast('Backup saved ('+n+' tune'+(n===1?'':'s')+')');return false;
+  },
+  'open-erase'(){ST.sheet={type:'confirm',title:'Erase all data?',body:'Every car and tune on this device will be deleted. This cannot be undone.',act:'erase',label:'Erase everything',danger:true}},
+  'erase'(){ST.db=blankDB();persist();ST.sheet=null;applyTheme();toast('All data erased');go('#/')},
+  'submit'(d,vals){
+    const sh=ST.sheet;if(!sh)return;
+    vals=vals||{};
+    if(sh.type==='car-new'){
+      const name=String(vals.name||'').trim();if(!name){toast('Give the car a name.');return false}
+      const car=addCar(ST.db,name);persist();ST.sheet=null;go(hrefCar(car));
+    }else if(sh.type==='car-rename'){
+      const car=findCar(ST.db,sh.car),name=String(vals.name||'').trim();
+      if(!car||!name){toast('Give the car a name.');return false}
+      car.name=name.slice(0,60);car.up=Date.now();persist();ST.sheet=null;
+    }else if(sh.type==='tune-new'){
+      const car=findCar(ST.db,sh.car);if(!car)return;
+      const from=vals.from?findTune(car,vals.from):null;
+      const name=String(vals.name||'').trim()||(from?from.name+' copy':'New tune');
+      const t=addTune(car,{name,cls:CLASSES.includes(vals.cls)?vals.cls:undefined},from);
+      persist();ST.sheet=null;go(from?hrefTune(car,t):hrefEdit(car,t,'info'));
+    }else if(sh.type==='import'){
+      if(!String(vals.code||'').trim()){toast('Paste a code or choose a file.');return false}
+      return importText(vals.code)?undefined:false;
+    }else if(sh.type==='log'){
+      const t=findTune(findCar(ST.db,sh.car),sh.tune);if(!t)return;
+      const title=String(vals.title||'').trim(),result=String(vals.result||'').trim();
+      if(!title&&!result){toast('Add an event or a result.');return false}
+      t.log.unshift(cleanLog({title,result,note:vals.note}));t.up=Date.now();persist();ST.sheet=null;
+    }
+  }
+};
+/* Dispatcher: run the action, then redraw (unless the action opted out with `false`). */
+function act(name,d,vals){
+  const fn=ACT[name];if(!fn)return;
+  const r=fn(d||{},vals||{});
+  if(r!==false)render();
+}
+
+/* ---------- DOM wiring ---------- */
+function collectSheet(){
+  const v={};rootEl.querySelectorAll('.sheet [data-s]').forEach(x=>{v[x.dataset.s]=x.value});return v;
+}
+function onClick(e){
+  const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;
+  if(el.classList.contains('scrim')&&e.target!==el)return;
+  e.preventDefault();
+  act(el.dataset.act,Object.assign({},el.dataset),ST.sheet?collectSheet():{});
+}
+function onInput(e){
+  const t=e.target;
+  if(t.matches&&t.matches('[data-q]')){
+    ST.q=t.value;render();
+    const i=rootEl.querySelector('[data-q]');if(i){i.focus();try{i.setSelectionRange(ST.q.length,ST.q.length)}catch(x){}}
+    return;
+  }
+  if(t.tagName==='SELECT')return;
+  if(t.dataset&&t.dataset.f!==undefined){
+    if(t.dataset.neg!=='1'&&t.type!=='text'&&false)return;
+    fieldEvent(t,false);
+  }else if(t.dataset&&t.dataset.info!==undefined&&t.tagName!=='SELECT')infoEvent(t);
+}
+function onChange(e){
+  const t=e.target,d=t.dataset||{};
+  if(d.f!==undefined&&t.tagName==='SELECT')fieldEvent(t,true);
+  else if(d.info!==undefined&&t.tagName==='SELECT'){infoEvent(t)}
+  else if(d.pref==='sort'){ST.db.prefs.sort=t.value;persist();render()}
+  else if(d.cmp){
+    const a=d.cmp==='a'?t.value:(rootEl.querySelector('#cmpA')||{}).value,b=d.cmp==='b'?t.value:(rootEl.querySelector('#cmpB')||{}).value;
+    go(hrefCompare(a,b));
+  }
+  else if(d.file==='import'&&t.files&&t.files[0]){
+    t.files[0].text().then(txt=>{importText(txt);render()}).catch(()=>toast('Could not read that file.'));
+  }
+}
+function onKey(e){
+  if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.enter==='submit'){e.preventDefault();act('submit',{},collectSheet())}
+}
+
+/* +/- pad: floats above the keyboard while a field that can go negative is focused */
+function showPad(el){padTarget=el;const p=$('pad');if(p)p.classList.add('show')}
+function hidePad(){padTarget=null;const p=$('pad');if(p)p.classList.remove('show')}
+function applySign(sign){
+  if(!padTarget)return;
+  let v=padTarget.value.replace(/^\+/,'');
+  if(sign==='-'){if(!v.startsWith('-'))v='-'+v}else v=v.replace(/^-/,'');
+  padTarget.value=v;fieldEvent(padTarget,false);
+}
+function trackKeyboard(){
+  const vv=window.visualViewport;if(!vv)return;
+  const upd=()=>document.documentElement.style.setProperty('--kb',Math.max(0,window.innerHeight-vv.height-vv.offsetTop)+'px');
+  vv.addEventListener('resize',upd);vv.addEventListener('scroll',upd);upd();
+}
+function wire(){
+  rootEl.addEventListener('click',onClick);
+  rootEl.addEventListener('input',onInput);
+  rootEl.addEventListener('change',onChange);
+  rootEl.addEventListener('keydown',onKey);
+  document.addEventListener('toast-click',()=>{});
+  const toastEl=$('toast');if(toastEl)toastEl.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)act(b.dataset.act,{},{})});
+  document.addEventListener('focusin',e=>{if(e.target.dataset&&e.target.dataset.neg==='1')showPad(e.target)});
+  document.addEventListener('focusout',e=>{
+    const t=e.target;
+    if(t.dataset&&t.dataset.neg==='1'&&['-','.','-.'].includes(t.value)){t.value='';fieldEvent(t,false)}
+    if(t.dataset&&t.dataset.neg==='1')setTimeout(()=>{const a=document.activeElement;if(!(a&&a.dataset&&a.dataset.neg==='1'))hidePad()},180);
+  });
+  document.addEventListener('pointerdown',e=>{
+    const b=e.target.closest&&e.target.closest('[data-sign]');if(!b)return;
+    e.preventDefault();applySign(b.dataset.sign);
+  },{passive:false});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ST.sheet){ST.sheet=null;render()}});
+  window.addEventListener('hashchange',onRoute);
+  if(typeof matchMedia==='function')try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(ST.db.prefs.theme==='system')applyTheme()})}catch(e){}
+  trackKeyboard();
+}
+
+/* ---------- boot ---------- */
+function boot(){
+  rootEl=document.getElementById('app');
+  try{storeRef=window.localStorage}catch(e){storeRef={getItem(){return null},setItem(){throw new Error('blocked')}}}
+  ST.db=loadDB(storeRef);
+  ST.canShare=typeof navigator!=='undefined'&&typeof navigator.share==='function';
+  applyTheme();wire();
+  const h=(location.hash||'');
+  if(h.startsWith('#t=')){
+    const code=h.slice(3);
+    try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+    ST.sheet=null;ST.hash=null;
+    onRoute();
+    if(parsePayload(code).length){ST.sheet={type:'import',prefill:code};render()}
+  }else onRoute();
+  if(ST.db.migrated){
+    persist();
+    toast('Moved '+ST.db.migrated+' tune'+(ST.db.migrated===1?'':'s')+' from your previous garage.',null,null,6000);
+    delete ST.db.migrated;
+  }
+  if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+
+boot();
+
+</script>
+</body>
+</html>
