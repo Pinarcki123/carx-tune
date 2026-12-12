@@ -90,7 +90,7 @@ select.in{-webkit-appearance:none;appearance:none;padding-right:32px;background-
 .in.code{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all}
 .in.file{height:auto;padding:9px 12px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line2);background:var(--s1);color:var(--tx);font:600 13px/1 inherit;cursor:pointer}
+.chip{height:40px;padding:0 14px;border-radius:18px;border:1px solid var(--line2);background:var(--s1);color:var(--tx);font:600 13px/1 inherit;cursor:pointer}
 .chip.on{background:var(--acc);border-color:var(--acc);color:var(--acc-tx)}
 .seg{display:inline-flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden}
 .segb{height:40px;padding:0 20px;background:var(--s1);border:0;color:var(--tx2);font:600 14px/1 inherit;cursor:pointer}
@@ -196,7 +196,7 @@ section.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;alig
 /* ---------- editor ---------- */
 .stabs{display:flex;gap:6px;overflow-x:auto;padding:0 14px 10px;max-width:1040px;margin:0 auto;scrollbar-width:none}.stabs::-webkit-scrollbar{display:none}
 @media(min-width:900px){.stabs{padding:0 20px 10px}}
-.stab{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line2);background:var(--s1);color:var(--tx2);font:600 13px/1 inherit;text-decoration:none}
+.stab{flex:none;display:inline-flex;align-items:center;gap:6px;height:42px;padding:0 14px;border-radius:18px;border:1px solid var(--line2);background:var(--s1);color:var(--tx2);font:600 13px/1 inherit;text-decoration:none}
 .stab i{font-style:normal;font-size:11px;color:var(--tx3)}
 .stab.on{background:var(--acc);border-color:var(--acc);color:var(--acc-tx)}.stab.on i{color:inherit;opacity:.8}
 .saved{font-size:12px;color:var(--good);min-width:44px;text-align:right}
@@ -257,6 +257,20 @@ section.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;alig
 @keyframes fade{from{opacity:0}}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- creative pass: editor progress (goal-gradient), sticky compare legend, touch comfort ---------- */
+.eprog{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 14px;padding:14px 16px;margin:0 0 14px;background:var(--s1);border:1px solid var(--line);border-radius:var(--r)}
+.eprog-t{display:flex;align-items:baseline;gap:10px;min-width:0}
+.eprog-t b{font:800 22px/1 inherit;color:var(--acc)}
+.eprog-t span{font-size:13px;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eprog .bar{grid-column:1/-1;height:6px;margin-top:0}
+.eprog .btn{grid-row:1;grid-column:2}
+@media(max-width:480px){.eprog{grid-template-columns:minmax(0,1fr)}.eprog .btn{grid-column:1/-1;grid-row:auto;justify-self:stretch}}
+.top .legend.sticky{margin:0;padding:0 14px 12px;max-width:1040px;margin-left:auto;margin-right:auto;color:var(--tx)}
+.top .legend.sticky span{display:inline-flex;align-items:center;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn:active,.ibtn:active,.chip:active,.stab:active,.mi:active{transform:scale(.97)}
+.card{transition:border-color .2s ease}
+@media(hover:none){.btn:hover,.ibtn:hover,.chip:hover{background:inherit}}
 
 </style>
 </head>
@@ -1141,7 +1155,10 @@ function viewEdit(S){
     `<a class="stab${sec==='info'?' on':''}" role="tab" href="${hrefEdit(car,t,'info')}" aria-selected="${sec==='info'}">Info</a>`+
     SEC.map(s=>{const b=filled(s,t.d);return `<a class="stab${sec===s.id?' on':''}" role="tab" href="${hrefEdit(car,t,s.id)}" aria-selected="${sec===s.id}">${E(s.t)}<i class="num">${b.n}/${b.t}</i></a>`}).join('')+`</div>`;
   const cur=SEC.find(s=>s.id===sec);
-  const body=`<div id="editbody">${cur?sectionBody(cur,t.d):infoBody(t)}</div>`;
+  const overall=completion(t.d),pct=Math.round(overall*100);
+  const nextSec=SEC.find(x=>{const b=filled(x,t.d);return b.n<b.t});
+  const progress=`<div class="eprog"><div class="eprog-t"><b class="num">${pct}%</b><span>${overall>=1?'Tune complete':nextSec?'Next: '+E(nextSec.t):'Everything filled in'}</span></div><div class="bar"><i style="width:${pct}%"></i></div>${nextSec?`<a class="btn sm" href="${hrefEdit(car,t,nextSec.id)}">Go to ${E(nextSec.t)}${ic('chev','sm')}</a>`:''}</div>`;
+  const body=progress+`<div id="editbody">${cur?sectionBody(cur,t.d):infoBody(t)}</div>`;
   return pageWrap(S.route,topbar({back:hrefTune(car,t),title:car.name,sub:'Editing · '+t.name,cls:t.cls,actions:`<span class="saved" id="saved" role="status"></span><a class="btn pri sm" href="${hrefTune(car,t)}">${ic('check')}<span class="lab">Done</span></a>`,tabs}),body,{hideNav:true});
 }
 
@@ -1403,7 +1420,9 @@ function fieldEvent(target,fromSelect){
   const c=curTune();if(!c||ST.route.name!=='edit')return;
   const key=target.dataset.f;
   snapshot(c.tune);
+  const before=completion(c.tune.d);
   const res=applyField(c.tune,key,target.value,target.dataset.neg==='1');
+  if(res.changed&&before<1&&completion(c.tune.d)>=1)toast('Tune complete. Every section is filled in.',null,null,3800);
   if(!res.changed&&!(target.tagName==='SELECT'))return;
   c.car.up=Date.now();persist();
   if(res.rerender){rerenderBody();return}
