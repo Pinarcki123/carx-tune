@@ -316,7 +316,7 @@ const SEC=[
   N('tp','Turbine pressure','bar',{show:d=>d.tb==='Yes'}),N('pk','Peak RPM','RPM'),N('ei','Engine inertia ratio','value')],
   p:['ECU','Turbo kit','Camshaft','Intake manifold','Nitro','Fuel system','Cylinder head','Engine block','Exhaust manifold','Exhaust']},
  {id:'drive',t:'Drivetrain',long:'Drivetrain',f:[
-  X('tn','Transmission name'),S('tt2','Transmission tier',TIERS),N('dw','Weight','kg'),N('dd','Durability','value'),
+  X('tn','Transmission name'),N('dd','Durability','value'),
   S('dr','Drive',['N/A','AWD','RWD','FWD']),N('dl','Drivetrain loss','%'),N('gs','Gear shifting speed','s'),
   N('ng','Number of gears','',{int:1}),N('fd','Final drive','value'),{k:'g',t:'g',l:'Gear ratios'},
   N('lk','Differential locking','%'),
@@ -411,7 +411,7 @@ function completion(d){let n=0,t=0;SEC.forEach(s=>{const b=filled(s,d);n+=b.n;t+
    car  = { id, name, note, activeId, up, tunes:[ tune ] }
    tune = { id, name, cls, tags, d, notes, log:[], hist:[], up, created }
    ========================================================================== */
-const blankDB=()=>({v:3,cars:[],prefs:{theme:'system',sort:'recent'},recent:[]});
+const blankDB=()=>({v:3,cars:[],prefs:{theme:'system',sort:'recent',lastBackup:0,snooze:0},recent:[]});
 function cleanD(d){
   const out={};
   for(const k of Object.keys(d||{})){
@@ -447,6 +447,8 @@ function normalizeDB(x){
   if(x.prefs&&typeof x.prefs==='object'){
     if(['system','light','dark'].includes(x.prefs.theme))db.prefs.theme=x.prefs.theme;
     if(['recent','name','tunes'].includes(x.prefs.sort))db.prefs.sort=x.prefs.sort;
+    if(num(x.prefs.lastBackup))db.prefs.lastBackup=x.prefs.lastBackup;
+    if(num(x.prefs.snooze))db.prefs.snooze=x.prefs.snooze;
   }
   (Array.isArray(x.cars)?x.cars:[]).forEach(c=>{
     if(!c||typeof c!=='object')return;
@@ -544,9 +546,15 @@ const activeTune=car=>findTune(car,car.activeId)||car.tunes[0]||null;
 
 /* ---------- fuzzy search (names, classes, tags, engine/transmission, part names; never values or tier words) ---------- */
 function lev(a,b){
-  const m=a.length,n=b.length;let prev=Array.from({length:n+1},(_,j)=>j);
-  for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}
-  return prev[n];
+  /* optimal string alignment distance: a swapped pair of letters counts as one edit ("drfit" -> "drift") */
+  const m=a.length,n=b.length;const d=Array.from({length:m+1},()=>new Array(n+1).fill(0));
+  for(let i=0;i<=m;i++)d[i][0]=i;for(let j=0;j<=n;j++)d[0][j]=j;
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++){
+    const c=a[i-1]===b[j-1]?0:1;
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c);
+    if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);
+  }
+  return d[m][n];
 }
 function termHit(text,toks,term){
   if(/^\d+(\.\d+)?$/.test(term))return false;
@@ -601,10 +609,43 @@ const payloadTune=(car,t)=>({app:'carx-garage',v:3,kind:'tune',...exportTuneObj(
 const payloadCar=car=>({app:'carx-garage',v:3,kind:'tunes',items:car.tunes.map(t=>exportTuneObj(car,t))});
 const payloadAll=db=>({app:'carx-garage',v:3,kind:'backup',items:db.cars.flatMap(c=>c.tunes.map(t=>exportTuneObj(c,t))),cars:db.cars.map(c=>({name:c.name,note:c.note}))});
 const encodePayload=p=>toB64(JSON.stringify(p));
+/* ---------- compact share code: short enough for a Discord message (2,000 character limit) ----------
+   Positional, so no key names travel with the data. CODE_KEYS is a frozen order: only ever APPEND to it,
+   or older codes will decode wrongly. Select values travel as their option index. */
+const CODE_KEYS=["wt","hp","top","su","acc","nos","en","ew","ed","tl","tm","th","rev","tb","tp","pk","ei","p:ECU","p:Turbo kit","p:Camshaft","p:Intake manifold","p:Nitro","p:Fuel system","p:Cylinder head","p:Engine block","p:Exhaust manifold","p:Exhaust","tn","dd","dr","dl","gs","ng","fd","g1","g2","g3","g4","g5","g6","g7","g8","g9","g10","lk","laF","laR","ldF","ldR","plF","plR","p:Clutch","p:Differential","p:Transmission","bw","cm","bd","ar","dfF","dfR","wd","gt","p:Weight reduction","p:Gas tank","p:Front aero","p:Rear aero","p:Body stage","sw","sd","shF","shR","ssF","ssR","stF","stR","cbF","cbR","cs","ak","sa","bf","bb","d1F","d1R","d2F","d2R","d3F","d3R","d4F","d4R","p:Front arms","p:Rear arms","p:Front anti-roll bar","p:Rear anti-roll bar","p:Brake system","p:Front springs","p:Rear springs","p:Front dampers","p:Rear dampers","wu","wwF","wwR","wpF","wpR","poF","poR","pfF","pfR","rdF","rdR","wgF","wgR","woF","woR","tprF","tprR","tt","p:Spacers front","p:Spacers rear"];
+function encodeTuneCode(car,t){
+  const vals=CODE_KEYS.map(k=>{
+    const v=t.d[k];if(v==null)return '';
+    const r=REG[k];
+    if(r.t==='n')return String(v);
+    if(r.t==='s'){const i=r.o.indexOf(v);return i>0?String(i):''}
+    return encodeURIComponent(v);
+  });
+  while(vals.length&&vals[vals.length-1]==='')vals.pop();
+  const mask=t.tags.reduce((m,g)=>m|(1<<TAGS.indexOf(g)),0);
+  return 'g1.'+toB64(JSON.stringify([1,car.name,t.name,CLASSES.indexOf(t.cls),mask,vals.join(',')]));
+}
+function decodeTuneCode(code){
+  try{
+    const a=JSON.parse(fromB64(String(code).slice(3)));
+    if(!Array.isArray(a)||a[0]!==1)return null;
+    const parts=String(a[5]||'').split(','),d={};
+    CODE_KEYS.forEach((k,i)=>{
+      const x=parts[i];if(x===undefined||x==='')return;
+      const r=REG[k];
+      if(r.t==='n'){const n=Number(x);if(isFinite(n))d[k]=n}
+      else if(r.t==='s'){const o=r.o[+x];if(o&&o!=='N/A')d[k]=o}
+      else{try{d[k]=decodeURIComponent(x)}catch(e){}}
+    });
+    return{car:String(a[1]||'').trim()||'Unnamed car',tune:{name:String(a[2]||'Shared tune'),cls:CLASSES[a[3]]||'C1',tags:TAGS.filter((g,i)=>(a[4]>>i)&1),d}};
+  }catch(e){return null}
+}
+
 /* Accepts a code, a share link, raw JSON, or the previous app's formats. Returns a list of {car, tune}. */
 function parsePayload(text){
   let s=String(text||'').trim();
   const i=s.indexOf('#t=');if(i>=0)s=s.slice(i+3);
+  if(s.startsWith('g1.')){const r=decodeTuneCode(s);return r?[r]:[]}
   let o;
   try{o=(s[0]==='{'||s[0]==='[')?JSON.parse(s):JSON.parse(fromB64(s))}catch(e){return[]}
   const out=[];
@@ -668,15 +709,30 @@ const FONT='-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif';
 const f1=x=>(+x).toFixed(1);
 const tcut=(s,n)=>{s=String(s||'');return s.length>n?s.slice(0,n-1)+'…':s};
 
-/* ---------- car silhouette (side view, facing right) in a 320 x 130 box ---------- */
-function carGroup(pal,o={}){
-  const cut=o.cut||pal.s1,col=o.col||pal.a;
-  return `<path d="M16 96 C16 86 22 82 34 80 L76 73 C92 54 116 40 150 36 L214 34 C244 34 268 46 284 66 L306 74 C316 77 320 83 320 92 L320 98 L16 98 Z" style="fill:${col};fill-opacity:.14;stroke:${col};stroke-opacity:.75;stroke-width:2;stroke-linejoin:round"/>`+
-  `<path d="M118 62 C130 50 144 45 160 44 L202 43 L208 63 L116 63 Z" style="fill:${col};fill-opacity:.2"/>`+
-  [84,246].map(x=>`<circle cx="${x}" cy="100" r="27" style="fill:${cut}"/><circle cx="${x}" cy="100" r="21" style="fill:none;stroke:${col};stroke-width:5"/><circle cx="${x}" cy="100" r="6.5" style="fill:${col}"/>`).join('');
+/* ---------- car icon: simple front-facing view (160 x 100) used for cars in the garage ---------- */
+function carFrontInner(pal,o={}){
+  const col=o.col||pal.a,cut=o.cut||pal.s1;
+  return `<rect x="15" y="62" width="22" height="32" rx="7" style="fill:${col}"/><rect x="123" y="62" width="22" height="32" rx="7" style="fill:${col}"/>`+
+    `<path d="M22 64 Q22 53 33 51 L45 51 L56 27 Q58 22 64 22 L96 22 Q102 22 104 27 L115 51 L127 51 Q138 53 138 64 L138 79 Q138 83 134 83 L26 83 Q22 83 22 79 Z" style="fill:${cut};stroke:${col};stroke-width:2.5;stroke-linejoin:round"/>`+
+    `<path d="M22 64 Q22 53 33 51 L45 51 L56 27 Q58 22 64 22 L96 22 Q102 22 104 27 L115 51 L127 51 Q138 53 138 64 L138 79 Q138 83 134 83 L26 83 Q22 83 22 79 Z" style="fill:${col};fill-opacity:.12"/>`+
+    `<path d="M54 49 L62.5 29 Q63.5 26.5 66.5 26.5 L93.5 26.5 Q96.5 26.5 97.5 29 L106 49 Z" style="fill:${col};fill-opacity:.28"/>`+
+    `<rect x="28" y="57" width="27" height="10" rx="5" style="fill:${pal.tx}"/><rect x="105" y="57" width="27" height="10" rx="5" style="fill:${pal.tx}"/>`+
+    `<rect x="62" y="62" width="36" height="12" rx="3" style="fill:none;stroke:${col};stroke-width:2"/><path d="M62 68h36" style="stroke:${col};stroke-width:2"/>`+
+    `<rect x="35" y="44" width="9" height="6" rx="2" style="fill:${col}"/><rect x="116" y="44" width="9" height="6" rx="2" style="fill:${col}"/>`;
 }
 function carThumb(pal=PAL_APP,cut,col){
-  return `<svg class="chart thumb" viewBox="0 0 320 130" aria-hidden="true">${carGroup(pal,{cut:cut||pal.s2,col})}</svg>`;
+  return `<svg class="chart thumb" viewBox="0 0 160 100" aria-hidden="true">${carFrontInner(pal,{cut:cut||pal.s2,col})}</svg>`;
+}
+
+/* ---------- car side view (320 x 130), facing right: long hood + headlight at the FRONT, spoiler + tail light at the REAR ---------- */
+function carGroup(pal,o={}){
+  const cut=o.cut||pal.s1,col=o.col||pal.a;
+  return `<path d="M10 100 L10 84 Q10 78 18 76 L40 72 L70 66 Q92 40 130 36 L188 36 Q214 38 230 54 L256 62 Q300 68 312 80 Q316 84 316 92 L316 100 Z" style="fill:${col};fill-opacity:.14;stroke:${col};stroke-opacity:.8;stroke-width:2;stroke-linejoin:round"/>`+
+  `<path d="M94 63 L112 46 Q116 42 124 42 L184 42 Q196 42 204 50 L226 63 Z" style="fill:${col};fill-opacity:.22"/>`+
+  `<path d="M4 64 L42 60 L42 66 L8 71 Z" style="fill:${col};stroke:${col};stroke-width:1.5;stroke-linejoin:round"/><path d="M20 70 L22 77 M34 68 L35 74" style="stroke:${col};stroke-width:2.5"/>`+
+  `<path d="M296 79 L315 82 L315 90 L296 88 Z" style="fill:${pal.tx}"/>`+
+  `<path d="M10 80 L21 79 L21 88 L10 88 Z" style="fill:${pal.bad}"/>`+
+  [82,244].map(x=>`<circle cx="${x}" cy="100" r="27" style="fill:${cut}"/><circle cx="${x}" cy="100" r="21" style="fill:none;stroke:${col};stroke-width:5"/><circle cx="${x}" cy="100" r="6.5" style="fill:${col}"/>`).join('');
 }
 
 /* ---------- weight distribution: front % under the front wheel, rear = 100 - front ---------- */
@@ -686,8 +742,8 @@ function wdInner(front,pal,o={}){
   const col=o.col||pal.a;
   const t=(x,y,s,w,fill,txt,anchor='middle')=>`<text x="${x}" y="${y}" text-anchor="${anchor}" style="font:${w} ${s}px ${FONT};fill:${fill}">${txt}</text>`;
   return `<g transform="translate(0,6)">${carGroup(pal,{cut:o.cut||pal.s1,col})}</g>`+
-    t(84,150,10,600,pal.tx3,'REAR')+t(84,176,22,700,pal.tx,rT)+
-    t(246,150,10,600,pal.tx3,'FRONT')+t(246,176,22,700,pal.tx,fT);
+    t(82,150,10,600,pal.tx3,'REAR')+t(82,176,22,700,pal.tx,rT)+
+    t(244,150,10,600,pal.tx3,'FRONT')+t(244,176,22,700,pal.tx,fT);
 }
 function wdSvg(front,pal=PAL_APP,o={}){
   const v=num(front)?clamp(front,0,100):null;
@@ -879,8 +935,9 @@ function ago(t){
 
 /* ---------- page chrome ---------- */
 function topbar(o){
-  return `<header class="top"><div class="top-in">${o.back?`<a class="ibtn" href="${o.back}" aria-label="Back">${ic('back')}</a>`:''}`+
-    `<div class="top-t"><h1>${E(o.title)}</h1>${o.sub?`<p>${E(o.sub)}</p>`:''}</div><div class="top-a">${o.actions||''}</div></div>${o.tabs||''}</header>`;
+  const col=o.cls?(CLASS_COL[o.cls]||'var(--line2)'):null;
+  return `<header class="top${col?' colored':''}"${col?` style="--c:${col}"`:''}><div class="top-in">${o.back?`<a class="ibtn" href="${o.back}" aria-label="Back">${ic('back')}</a>`:''}`+
+    `<div class="top-t"><h1>${E(o.title)}</h1>${o.sub?`<p>${E(o.sub)}</p>`:''}</div>${o.cls?`<span class="top-cls">${clsBadge(o.cls)}</span>`:''}<div class="top-a">${o.actions||''}</div></div>${o.tabs||''}</header>`;
 }
 function navHtml(route){
   const cur=route.name==='compare'?'compare':route.name==='settings'?'settings':'garage';
@@ -913,26 +970,36 @@ function tuneLine(c,t){
     `<div class="trow-stats num"><span>${fx(t.d.hp)}<small>hp</small></span><span>${pw==null?'—':pw.toFixed(3)}<small>hp/kg</small></span><span>${fx(t.d.top)}<small>${t.d.su==='mph'?'mph':'km/h'}</small></span><span>${isSet(t.d.dr)?E(t.d.dr):'—'}</span></div>`+
     `<div class="bar" aria-hidden="true"><i style="width:${Math.round(completion(t.d)*100)}%"></i></div></a>`;
 }
-function viewGarage(S){
+function emptyGarageHtml(){
+  return `<div class="empty hero"><div class="empty-art">${carThumb(PAL_APP,'var(--bg)')}</div><h2>Your garage is empty</h2><p>Add a car, then keep as many tunes on it as you like. Every setup stays saved, and you can compare any two.</p><div class="row-btns"><button class="btn pri" data-act="open-car-new">${ic('plus')}Add your first car</button><button class="btn" data-act="open-import">${ic('upload')}Import tunes</button></div></div>`;
+}
+function needsBackup(db){
+  const n=db.cars.reduce((x,c)=>x+c.tunes.length,0),now=Date.now();
+  return n>0&&(!db.prefs.lastBackup||now-db.prefs.lastBackup>30*864e5)&&now>(db.prefs.snooze||0);
+}
+/* Everything below the search box. The search box updates just this block while you type. */
+function garageResultsHtml(S){
   const db=S.db,q=S.q.trim(),res=q?search(db,q):null;
   const cars=q?res.cars:sortCars(db,db.prefs.sort);
   const nT=db.cars.reduce((n,c)=>n+c.tunes.length,0);
+  let body=`<p class="stat-line">${db.cars.length} car${db.cars.length===1?'':'s'} · ${nT} tune${nT===1?'':'s'}</p>`;
+  const rec=(!q?db.recent.map(r=>{const car=findCar(db,r.car),t=findTune(car,r.tune);return t?{car,t}:null}).filter(Boolean).slice(0,4):[]);
+  if(rec.length)body+=`<h2 class="sec-h">Recent</h2><div class="recent">${rec.map(x=>`<a class="rcard" href="${hrefTune(x.car,x.t)}"><span class="rcar">${E(x.car.name)}</span><b>${E(x.t.name)}</b>${clsBadge(x.t.cls)}</a>`).join('')}</div>`;
+  if(q){
+    body+=`<h2 class="sec-h">Cars</h2>`+(cars.length?`<div class="cgrid">${cars.map(carCard).join('')}</div>`:`<p class="muted pad-b">No cars match.</p>`);
+    body+=`<h2 class="sec-h">Tunes</h2>`+(res.tunes.length?`<div class="tlist">${res.tunes.map(x=>`<div class="trow"><div class="trow-car">${E(x.car.name)}</div>${tuneLine(x.car,x.tune)}</div>`).join('')}</div>`:`<p class="muted pad-b">No tunes match.</p>`);
+  }else body+=`<h2 class="sec-h">Cars</h2><div class="cgrid">${cars.map(carCard).join('')}</div>`;
+  return body;
+}
+function viewGarage(S){
+  const db=S.db;
   const actions=`<button class="btn sm" data-act="open-import">${ic('upload')}<span class="lab">Import</span></button><button class="btn pri sm" data-act="open-car-new">${ic('plus')}<span class="lab">Add car</span></button>`;
-  let body='';
-  if(!db.cars.length){
-    body=`<div class="empty hero"><div class="empty-art">${carThumb(PAL_APP,'var(--bg)')}</div><h2>Your garage is empty</h2><p>Add a car, then keep as many tunes on it as you like. Every setup stays saved, and you can compare any two.</p><div class="row-btns"><button class="btn pri" data-act="open-car-new">${ic('plus')}Add your first car</button><button class="btn" data-act="open-import">${ic('upload')}Import tunes</button></div></div>`;
-  }else{
-    const rec=(!q?db.recent.map(r=>{const car=findCar(db,r.car),t=findTune(car,r.tune);return t?{car,t}:null}).filter(Boolean).slice(0,4):[]);
-    body=`<div class="toolbar"><label class="search">${ic('search')}<input type="search" data-q placeholder="Search cars, tunes, tags, engines" value="${E(S.q)}" aria-label="Search"></label>`+
-      `<label class="sortsel"><span class="sr">Sort cars</span><select class="in" data-pref="sort" aria-label="Sort cars"><option value="recent"${db.prefs.sort==='recent'?' selected':''}>Recent</option><option value="name"${db.prefs.sort==='name'?' selected':''}>Name</option><option value="tunes"${db.prefs.sort==='tunes'?' selected':''}>Most tunes</option></select></label></div>`+
-      `<p class="stat-line">${db.cars.length} car${db.cars.length===1?'':'s'} · ${nT} tune${nT===1?'':'s'}</p>`;
-    if(rec.length)body+=`<h2 class="sec-h">Recent</h2><div class="recent">${rec.map(x=>`<a class="rcard" href="${hrefTune(x.car,x.t)}"><span class="rcar">${E(x.car.name)}</span><b>${E(x.t.name)}</b>${clsBadge(x.t.cls)}</a>`).join('')}</div>`;
-    if(q){
-      body+=`<h2 class="sec-h">Cars</h2>`+(cars.length?`<div class="cgrid">${cars.map(carCard).join('')}</div>`:`<p class="muted pad-b">No cars match.</p>`);
-      body+=`<h2 class="sec-h">Tunes</h2>`+(res.tunes.length?`<div class="tlist">${res.tunes.map(x=>`<div class="trow"><div class="trow-car">${E(x.car.name)}</div>${tuneLine(x.car,x.tune)}</div>`).join('')}</div>`:`<p class="muted pad-b">No tunes match.</p>`);
-    }else{
-      body+=`<h2 class="sec-h">Cars</h2><div class="cgrid">${cars.map(carCard).join('')}</div>`;
-    }
+  let body;
+  if(!db.cars.length)body=emptyGarageHtml();
+  else{
+    const banner=needsBackup(db)?`<div class="banner" role="note"><div><b>Back up your garage</b><p>Browsers can clear saved data. Save a backup file every now and then.</p></div><div class="banner-a"><button class="btn sm pri" data-act="backup">${ic('download')}Back up</button><button class="btn sm" data-act="snooze-backup">Later</button></div></div>`:'';
+    body=banner+`<div class="toolbar"><label class="search">${ic('search')}<input type="search" data-q placeholder="Search cars, tunes, tags, engines" value="${E(S.q)}" aria-label="Search" autocomplete="off"></label>`+
+      `<label class="sortsel"><span class="sr">Sort cars</span><select class="in" data-pref="sort" aria-label="Sort cars"><option value="recent"${db.prefs.sort==='recent'?' selected':''}>Recent</option><option value="name"${db.prefs.sort==='name'?' selected':''}>Name</option><option value="tunes"${db.prefs.sort==='tunes'?' selected':''}>Most tunes</option></select></label></div><div id="gres">${garageResultsHtml(S)}</div>`;
   }
   return pageWrap(S.route,topbar({title:'Garage',sub:'CarX Street tune ledger',actions}),body);
 }
@@ -949,7 +1016,8 @@ function viewCar(S){
     body+=`<h2 class="sec-h">Tunes</h2><div class="tlist">${tunes.map(t=>`<div class="trow">${tuneLine(car,t)}<button class="ibtn" data-act="menu-tune" data-car="${car.id}" data-tune="${t.id}" aria-label="Options for ${E(t.name)}">${ic('more')}</button></div>`).join('')}</div>`;
     if(tunes.length>=2)body+=`<a class="btn wide" href="${hrefCompare(refOf(car.id,tunes[0].id),refOf(car.id,tunes[1].id))}">${ic('compare')}Compare two tunes of this car</a>`;
   }
-  return pageWrap(S.route,topbar({back:'#/',title:car.name,sub:'Car',actions}),body);
+  const act0=activeTune(car);
+  return pageWrap(S.route,topbar({back:'#/',title:car.name,sub:act0?'Equipped: '+act0.name:'Car',cls:act0?act0.cls:null,actions}),body);
 }
 
 /* ---------- Tune overview ---------- */
@@ -996,8 +1064,10 @@ function viewTune(S){
   const actions=`<a class="btn sm" href="${hrefEdit(car,t,'info')}">${ic('edit')}<span class="lab">Edit</span></a><button class="btn sm" data-act="open-share" data-car="${car.id}" data-tune="${t.id}">${ic('share')}<span class="lab">Share</span></button><button class="ibtn" data-act="menu-tune" data-car="${car.id}" data-tune="${t.id}" aria-label="Tune options">${ic('more')}</button>`;
   const tq=torqueSvg([{vals:torqueOf(d)}]),gr=gearsOf(d),gs=gearsSvg([{vals:gr}]);
   const pairs=pairRows(d);
+  const eqT=findTune(car,car.activeId);
+  const cmpEq=(eqT&&eqT.id!==t.id)?`<a class="btn sm" href="${hrefCompare(refOf(car.id,eqT.id),refOf(car.id,t.id))}">${ic('compare')}Compare with equipped</a>`:'';
   const hero=`<section class="hero"><div class="hero-l"><div class="hero-tags">${clsBadge(t.cls)}${t.tags.map(x=>`<span class="tag">${E(x)}</span>`).join('')}</div>`+
-    `<div class="hero-eq"><button class="btn sm${eq?' on':''}" data-act="activate" data-car="${car.id}" data-tune="${t.id}" aria-pressed="${eq}">${ic('star','sm')}${eq?'Equipped on this car':'Mark as equipped'}</button></div></div>`+
+    `<div class="hero-eq"><button class="btn sm${eq?' on':''}" data-act="activate" data-car="${car.id}" data-tune="${t.id}" aria-pressed="${eq}">${ic('star','sm')}${eq?'Equipped on this car':'Mark as equipped'}</button>${cmpEq}</div></div>`+
     `<div class="hero-r"><div class="ringbox">${ringSvg(pct,56)}<span>complete</span></div></div>${readoutsHtml(d)}</section>`;
   const card=(title,inner,extra='')=>`<section class="card"><h3>${title}${extra}</h3>${inner}</section>`;
   const emptyMsg=(msg,sec)=>`<p class="muted">${msg} <a href="${hrefEdit(car,t,sec)}">Add values</a></p>`;
@@ -1014,7 +1084,7 @@ function viewTune(S){
   const log=card('Test log',`${t.log.length?`<ul class="log">${t.log.map(l=>`<li><div><b>${E(l.title||'Run')}</b><span class="num">${E(l.result)}</span></div><p>${new Date(l.t).toLocaleDateString()}${l.note?' · '+E(l.note):''}</p><button class="ibtn sm" data-act="del-log" data-car="${car.id}" data-tune="${t.id}" data-log="${l.id}" aria-label="Delete entry">${ic('x')}</button></li>`).join('')}</ul>`:'<p class="muted">Record lap times or results for this tune.</p>'}<button class="btn sm" data-act="open-log" data-car="${car.id}" data-tune="${t.id}">${ic('plus')}Add entry</button>`);
   const hist=card('Version history',`<p class="muted">${t.hist.length?`${t.hist.length} saved version${t.hist.length===1?'':'s'}. The app saves one about every 10 minutes while you edit.`:'Earlier versions appear here after you edit.'}</p>${t.hist.length?`<button class="btn sm" data-act="open-history" data-car="${car.id}" data-tune="${t.id}">${ic('history')}View versions</button>`:''}`);
   const body=hero+`<div class="grid2">${cards.join('')}${notes}${log}${hist}</div>`;
-  return pageWrap(S.route,topbar({back:hrefCar(car),title:t.name,sub:car.name,actions}),body);
+  return pageWrap(S.route,topbar({back:hrefCar(car),title:car.name,sub:t.name,cls:t.cls,actions}),body);
 }
 
 /* ---------- Editor ---------- */
@@ -1072,7 +1142,7 @@ function viewEdit(S){
     SEC.map(s=>{const b=filled(s,t.d);return `<a class="stab${sec===s.id?' on':''}" role="tab" href="${hrefEdit(car,t,s.id)}" aria-selected="${sec===s.id}">${E(s.t)}<i class="num">${b.n}/${b.t}</i></a>`}).join('')+`</div>`;
   const cur=SEC.find(s=>s.id===sec);
   const body=`<div id="editbody">${cur?sectionBody(cur,t.d):infoBody(t)}</div>`;
-  return pageWrap(S.route,topbar({back:hrefTune(car,t),title:'Edit tune',sub:car.name+' · '+t.name,actions:`<span class="saved" id="saved" role="status"></span><a class="btn pri sm" href="${hrefTune(car,t)}">${ic('check')}<span class="lab">Done</span></a>`,tabs}),body,{hideNav:true});
+  return pageWrap(S.route,topbar({back:hrefTune(car,t),title:car.name,sub:'Editing · '+t.name,cls:t.cls,actions:`<span class="saved" id="saved" role="status"></span><a class="btn pri sm" href="${hrefTune(car,t)}">${ic('check')}<span class="lab">Done</span></a>`,tabs}),body,{hideNav:true});
 }
 
 /* ---------- Compare ---------- */
@@ -1125,31 +1195,49 @@ function deltaTiles(dA,dB){
     mk('Gear shift (s)',dA.gs,dB.gs,v=>fxt(v),'gs')
   ].join('')}</div>`;
 }
-function viewCompare(S){
-  const db=S.db,all=allTunes(db);
-  const top=topbar({title:'Compare',sub:'Any two tunes, same car or not'});
-  if(all.length<2)return pageWrap(S.route,top,`<div class="empty"><h2>Two tunes needed</h2><p>Create at least two tunes, on the same car or different ones, then compare them side by side.</p><a class="btn pri" href="#/">Go to Garage</a></div>`);
-  let A=resolveRef(db,S.route.a),B=resolveRef(db,S.route.b);
+function cmpResolve(db,route){
+  const all=allTunes(db);
+  let A=resolveRef(db,route.a),B=resolveRef(db,route.b);
   if(!A)A={car:all[0].car,tune:all[0].tune};
   if(!B||B.tune.id===A.tune.id){const o=all.find(x=>x.tune.id!==A.tune.id&&x.car.id===A.car.id)||all.find(x=>x.tune.id!==A.tune.id);B=o?{car:o.car,tune:o.tune}:null}
+  return{A,B};
+}
+/* Pure: what the two pickers should become after one of them changes. */
+function cmpChange(db,cur,ch){
+  const next={a:cur.a.slice(),b:cur.b.slice()},s=next[ch.side];if(!s)return cur;
+  if(ch.kind==='car'){const car=findCar(db,ch.value),tu=car?activeTune(car):null;if(tu){s[0]=car.id;s[1]=tu.id}}
+  else s[1]=ch.value;
+  return next;
+}
+function cmpPicker(db,side,R){
+  const K=side.toUpperCase(),cars=db.cars.filter(c=>c.tunes.length);
+  return `<div class="pk"><div class="pk-h"><span class="key ${side}"></span><b>Tune ${K}</b></div>`+
+    `<label class="fl" for="cmp${K}car">1 · Choose the car</label><select class="in" id="cmp${K}car" data-cmpcar="${side}">${cars.map(c=>`<option value="${c.id}"${c.id===R.car.id?' selected':''}>${E(c.name)}</option>`).join('')}</select>`+
+    `<label class="fl" for="cmp${K}tune">2 · Choose the tune</label><select class="in" id="cmp${K}tune" data-cmptune="${side}">${R.car.tunes.map(t=>`<option value="${t.id}"${t.id===R.tune.id?' selected':''}>${E(t.name)}${R.car.activeId===t.id?' (equipped)':''}</option>`).join('')}</select></div>`;
+}
+function viewCompare(S){
+  const db=S.db,all=allTunes(db);
+  const top=topbar({title:'Compare',sub:'Pick a car, then one of its tunes'});
+  if(all.length<2)return pageWrap(S.route,top,`<div class="empty"><h2>Two tunes needed</h2><p>Create at least two tunes, on the same car or different ones, then compare them side by side.</p><a class="btn pri" href="#/">Go to Garage</a></div>`);
+  const {A,B}=cmpResolve(db,S.route);
   if(!B)return pageWrap(S.route,top,`<div class="empty"><p>Need a second tune to compare.</p></div>`);
   const refA=refOf(A.car.id,A.tune.id),refB=refOf(B.car.id,B.tune.id);
-  const opts=sel=>db.cars.filter(c=>c.tunes.length).map(c=>`<optgroup label="${E(c.name)}">${c.tunes.map(t=>{const r=refOf(c.id,t.id);return `<option value="${r}"${r===sel?' selected':''}>${E(t.name)}</option>`}).join('')}</optgroup>`).join('');
   const nm=x=>x.car.name+' · '+x.tune.name;
-  const pickers=`<section class="card cmp-pick"><div class="pk"><span class="key a"></span><label class="sr" for="cmpA">Tune A</label><select class="in" id="cmpA" data-cmp="a">${opts(refA)}</select></div><div class="pk"><span class="key b"></span><label class="sr" for="cmpB">Tune B</label><select class="in" id="cmpB" data-cmp="b">${opts(refB)}</select></div><button class="btn sm" data-act="cmp-swap" data-a="${refA}" data-b="${refB}">${ic('compare')}Swap</button></section>`;
+  const legend=`<div class="legend sticky"><span><i class="key a"></i>${E(nm(A))}</span><span><i class="key b"></i>${E(nm(B))}</span></div>`;
+  const stickyTop=topbar({title:'Compare',sub:'Pick a car, then one of its tunes',tabs:legend});
+  const pickers=`<section class="card cmp-pick">${cmpPicker(db,'a',A)}${cmpPicker(db,'b',B)}<div class="cmp-swap"><button class="btn sm" data-act="cmp-swap" data-a="${refA}" data-b="${refB}">${ic('compare')}Swap A and B</button></div></section>`;
   const dA=A.tune.d,dB=B.tune.d;
   const rd=[{name:nm(A),vals:radarVals(dA)},{name:nm(B),vals:radarVals(dB)}];
-  const legend=`<div class="legend"><span><i class="key a"></i>${E(nm(A))}</span><span><i class="key b"></i>${E(nm(B))}</span></div>`;
   const tq=torqueSvg([{vals:torqueOf(dA)},{vals:torqueOf(dB)}]);
   const gs=gearsSvg([{vals:gearsOf(dA)},{vals:gearsOf(dB)}]);
-  const secs=diffRows(dA,dB,S.cmpDiff),nDiff=secs.reduce((n,s)=>n+s.rows.filter(r=>r.diff).length,0);
-  const table=secs.length?secs.map(s=>`<h4 class="bal-sec">${E(s.sec)}</h4><div class="dtab">${s.rows.map(r=>`<div class="dr${r.diff?' chg':''}"><span class="dl">${E(r.label)}${r.unit?` <em>${E(r.unit)}</em>`:''}</span><span class="dc num${r.better==='a'?' win':''}">${r.tier&&r.a!=='—'?`<u style="--tint:${TIER_COL[r.a]||TIRE_COL[r.a]||'var(--tx3)'}"></u>`:''}${E(r.a)}</span><span class="dc num${r.better==='b'?' win':''}">${r.tier&&r.b!=='—'?`<u style="--tint:${TIER_COL[r.b]||TIRE_COL[r.b]||'var(--tx3)'}"></u>`:''}${E(r.b)}</span><span class="dx num">${r.delta==null?'':(r.delta>0?'+':'−')+fxt(Math.abs(r.delta))}</span></div>`).join('')}</div>`).join(''):`<p class="muted">${S.cmpDiff?'These two tunes have identical values.':'No values to show yet.'}</p>`;
-  const body=pickers+legend+deltaTiles(dA,dB)+
+  const secs=diffRows(dA,dB,S.cmpDiff),nDiff=secs.reduce((n,x)=>n+x.rows.filter(r=>r.diff).length,0);
+  const table=secs.length?secs.map(x=>`<h4 class="bal-sec">${E(x.sec)}</h4><div class="dtab">${x.rows.map(r=>`<div class="dr${r.diff?' chg':''}"><span class="dl">${E(r.label)}${r.unit?` <em>${E(r.unit)}</em>`:''}</span><span class="dc num${r.better==='a'?' win':''}">${r.tier&&r.a!=='—'?`<u style="--tint:${TIER_COL[r.a]||TIRE_COL[r.a]||'var(--tx3)'}"></u>`:''}${E(r.a)}</span><span class="dc num${r.better==='b'?' win':''}">${r.tier&&r.b!=='—'?`<u style="--tint:${TIER_COL[r.b]||TIRE_COL[r.b]||'var(--tx3)'}"></u>`:''}${E(r.b)}</span><span class="dx num">${r.delta==null?'':(r.delta>0?'+':'−')+fxt(Math.abs(r.delta))}</span></div>`).join('')}</div>`).join(''):`<p class="muted">${S.cmpDiff?'These two tunes have identical values.':'No values to show yet.'}</p>`;
+  const body=pickers+deltaTiles(dA,dB)+
     `<div class="grid2"><section class="card"><h3>Performance profile</h3>${radarSvg(RADAR_AXES,rd,PAL_APP,{label:'Radar comparison'})}<p class="cap">Fixed scales, so shapes are comparable. Solid is A, dashed is B.</p></section>`+
     `<section class="card"><h3>Weight distribution</h3><div class="wdpair"><div><small>${E(A.tune.name)}</small>${wdSvg(dA.wd,PAL_APP,{col:'var(--acc)'})}</div><div><small>${E(B.tune.name)}</small>${wdSvg(dB.wd,PAL_APP,{col:'var(--b)'})}</div></div></section>`+
     (tq?`<section class="card"><h3>Torque curve</h3>${tq}</section>`:'')+(gs?`<section class="card"><h3>Gearing</h3>${gs}</section>`:'')+`</div>`+
     `<section class="card"><div class="cardhead"><h3>Every value</h3><button class="chip${S.cmpDiff?' on':''}" data-act="cmp-diff" aria-pressed="${S.cmpDiff}">Differences only</button></div><p class="cap">${nDiff} difference${nDiff===1?'':'s'}. Change is B minus A. Green marks the better side where a lower or higher value is clearly better.</p><div class="dhead"><span></span><span class="key a"></span><span class="key b"></span><span>Change</span></div>${table}</section>`;
-  return pageWrap(S.route,top,body);
+  return pageWrap(S.route,stickyTop,body);
 }
 
 /* ---------- Settings ---------- */
@@ -1157,7 +1245,7 @@ function viewSettings(S){
   const db=S.db,nT=db.cars.reduce((n,c)=>n+c.tunes.length,0),th=db.prefs.theme;
   const seg=(v,l)=>`<button class="segb${th===v?' on':''}" data-act="theme" data-v="${v}" aria-pressed="${th===v}">${l}</button>`;
   const body=`<section class="card"><h3>Appearance</h3><div class="seg" role="group" aria-label="Theme">${seg('system','System')}${seg('light','Light')}${seg('dark','Dark')}</div></section>`+
-    `<section class="card"><h3>Your data</h3><p class="muted">${db.cars.length} car${db.cars.length===1?'':'s'}, ${nT} tune${nT===1?'':'s'}. Everything is stored on this device only. Back up regularly, because browsers can clear storage.</p><div class="row-btns"><button class="btn" data-act="backup">${ic('download')}Back up everything</button><button class="btn" data-act="open-import">${ic('upload')}Import or restore</button></div></section>`+
+    `<section class="card"><h3>Your data</h3><p class="muted">${db.cars.length} car${db.cars.length===1?'':'s'}, ${nT} tune${nT===1?'':'s'}. Everything is stored on this device only.${S.persisted===true?' Storage protection is on.':S.persisted===false?' Storage protection is off, so back up regularly.':''}${db.prefs.lastBackup?' Last backup: '+new Date(db.prefs.lastBackup).toLocaleDateString()+'.':' No backup yet.'} Browsers can clear saved data, so back up now and then.</p><div class="row-btns"><button class="btn" data-act="backup">${ic('download')}Back up everything</button><button class="btn" data-act="open-import">${ic('upload')}Import or restore</button></div></section>`+
     `<section class="card"><h3>Danger zone</h3><p class="muted">Erase every car and tune from this device. This can't be undone, so back up first.</p><button class="btn danger" data-act="open-erase">${ic('trash')}Erase all data</button></section>`+
     `<section class="card"><h3>About</h3><p class="muted">CarX Garage ${APP_VERSION}. A tune ledger for CarX Street: keep several tunes per car, compare them, and share them. Works offline once loaded. On a phone, use Share, then Add to Home Screen.</p></section>`;
   return pageWrap(S.route,topbar({title:'Settings'}),body);
@@ -1190,9 +1278,9 @@ function sheetHtml(S){
     case 'share':
       return sheetFrame(sh.scope==='tune'?'Share tune':'Share car',`<p class="muted">${E(sh.name)}</p><div class="share-grid">`+
         (S.canShare?`<button class="btn pri" data-act="share-native">${ic('share')}Share…</button>`:'')+
-        `<button class="btn" data-act="copy-code">${ic('copy')}Copy code</button><button class="btn" data-act="copy-link">${ic('link')}Copy link</button>`+
+        `<button class="btn" data-act="copy-code">${ic('copy')}Copy code</button>${sh.link?`<button class="btn" data-act="copy-link">${ic('link')}Copy link</button>`:''}`+
         (sh.scope==='tune'?`<button class="btn" data-act="save-image">${ic('image')}Save image</button>`:'')+
-        `<button class="btn" data-act="save-file">${ic('download')}Download file</button></div><label class="fl" for="s-code">Share code</label><textarea class="in ta code" id="s-code" readonly rows="4">${E(sh.code)}</textarea><p class="cap">Anyone can paste the code, or open the link, in CarX Garage to import it.</p>`);
+        `<button class="btn" data-act="save-file">${ic('download')}Download file</button></div><label class="fl" for="s-code">Share code</label><textarea class="in ta code" id="s-code" readonly rows="4">${E(sh.code)}</textarea><p class="cap">${sh.link?`The link is ${sh.link.length.toLocaleString()} characters, safely under Discord's 2,000 limit. Anyone can open it, or paste the code into Import.`:'This is too long for a single link, so share the file or the code. Anyone can paste the code into Import.'}</p>`);
     case 'import':
       return sheetFrame('Import tunes',`<p class="muted">Paste a share code or link, or choose a file. Works with files from the previous version of this app too.</p><label class="fl" for="s-code">Share code or link</label><textarea class="in ta code" id="s-code" data-s="code" rows="4" placeholder="Paste here">${E(sh.prefill||'')}</textarea><label class="fl" for="file-in">Or a file</label><input class="in file" id="file-in" type="file" accept=".json,.txt,application/json,text/plain" data-file="import">`,
         {foot:`<button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="submit">Import</button>`});
@@ -1352,9 +1440,9 @@ async function copyText(text){
 function openShare(scope,carId,tuneId){
   const car=findCar(ST.db,carId),t=findTune(car,tuneId);
   if(!car||(scope==='tune'&&!t))return;
-  const code=encodePayload(scope==='tune'?payloadTune(car,t):payloadCar(car));
   const base=(typeof location!=='undefined'?location.href.split('#')[0]:'');
-  ST.sheet={type:'share',scope,car:carId,tune:tuneId||'',name:scope==='tune'?car.name+' · '+t.name:car.name+' ('+car.tunes.length+' tunes)',code,link:base+'#t='+code};
+  if(scope==='tune'){const code=encodeTuneCode(car,t);ST.sheet={type:'share',scope,car:carId,tune:tuneId,name:car.name+' · '+t.name,code,link:base+'#t='+code}}
+  else{const code=encodePayload(payloadCar(car));ST.sheet={type:'share',scope,car:carId,tune:'',name:car.name+' ('+car.tunes.length+' tunes)',code,link:null}}
 }
 function importText(text){
   const items=parsePayload(text);
@@ -1445,6 +1533,7 @@ const ACT={
     if(t&&restoreSnapshot(t,+d.i)){car.up=Date.now();persist();ST.sheet=null;toast('Version restored. Your previous version was saved.')}
   },
   'cmp-diff'(){ST.cmpDiff=!ST.cmpDiff},
+  'snooze-backup'(){ST.db.prefs.snooze=Date.now()+7*864e5;persist()},
   'cmp-swap'(d){go(hrefCompare(d.b,d.a))},
   'copy-code'(){if(ST.sheet&&ST.sheet.code)copyText(ST.sheet.code).then(ok=>toast(ok?'Code copied':'Could not copy. Select the code and copy it.'));return false},
   'copy-link'(){if(ST.sheet&&ST.sheet.link)copyText(ST.sheet.link).then(ok=>toast(ok?'Link copied':'Could not copy the link.'));return false},
@@ -1474,6 +1563,7 @@ const ACT={
   'backup'(){
     const n=ST.db.cars.reduce((s,c)=>s+c.tunes.length,0);
     downloadBlob(new Blob([JSON.stringify(payloadAll(ST.db),null,1)],{type:'application/json'}),'carx-garage-backup-'+today()+'.json');
+    ST.db.prefs.lastBackup=Date.now();persist();
     toast('Backup saved ('+n+' tune'+(n===1?'':'s')+')');return false;
   },
   'open-erase'(){ST.sheet={type:'confirm',title:'Erase all data?',body:'Every car and tune on this device will be deleted. This cannot be undone.',act:'erase',label:'Erase everything',danger:true}},
@@ -1525,8 +1615,10 @@ function onClick(e){
 function onInput(e){
   const t=e.target;
   if(t.matches&&t.matches('[data-q]')){
-    ST.q=t.value;render();
-    const i=rootEl.querySelector('[data-q]');if(i){i.focus();try{i.setSelectionRange(ST.q.length,ST.q.length)}catch(x){}}
+    /* Doherty: update only the results block, so typing stays instant and keeps focus. */
+    ST.q=t.value;
+    const g=rootEl.querySelector('#gres');
+    if(g)g.innerHTML=garageResultsHtml(ST);else render();
     return;
   }
   if(t.tagName==='SELECT')return;
@@ -1540,6 +1632,12 @@ function onChange(e){
   if(d.f!==undefined&&t.tagName==='SELECT')fieldEvent(t,true);
   else if(d.info!==undefined&&t.tagName==='SELECT'){infoEvent(t)}
   else if(d.pref==='sort'){ST.db.prefs.sort=t.value;persist();render()}
+  else if(d.cmpcar||d.cmptune){
+    const side=d.cmpcar||d.cmptune,kind=d.cmpcar?'car':'tune';
+    const cur=cmpCurrent();
+    const next=cmpChange(ST.db,cur,{side,kind,value:t.value});
+    go(hrefCompare(refOf(next.a[0],next.a[1]),refOf(next.b[0],next.b[1])));
+  }
   else if(d.cmp){
     const a=d.cmp==='a'?t.value:(rootEl.querySelector('#cmpA')||{}).value,b=d.cmp==='b'?t.value:(rootEl.querySelector('#cmpB')||{}).value;
     go(hrefCompare(a,b));
@@ -1547,6 +1645,10 @@ function onChange(e){
   else if(d.file==='import'&&t.files&&t.files[0]){
     t.files[0].text().then(txt=>{importText(txt);render()}).catch(()=>toast('Could not read that file.'));
   }
+}
+function cmpCurrent(){
+  const r=cmpResolve(ST.db,ST.route);
+  return{a:[r.A.car.id,r.A.tune.id],b:r.B?[r.B.car.id,r.B.tune.id]:[r.A.car.id,r.A.tune.id]};
 }
 function onKey(e){
   if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.enter==='submit'){e.preventDefault();act('submit',{},collectSheet())}
@@ -1596,6 +1698,9 @@ function boot(){
   ST.db=loadDB(storeRef);
   ST.canShare=typeof navigator!=='undefined'&&typeof navigator.share==='function';
   applyTheme();wire();
+  if(typeof navigator!=='undefined'&&navigator.storage&&navigator.storage.persist){
+    navigator.storage.persist().then(ok=>{ST.persisted=!!ok;if(ST.route.name==='settings')render()}).catch(()=>{});
+  }
   const h=(location.hash||'');
   if(h.startsWith('#t=')){
     const code=h.slice(3);
