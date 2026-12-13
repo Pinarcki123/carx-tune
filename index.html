@@ -292,6 +292,23 @@ section.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;alig
 .qdone-ring{display:flex;justify-content:center}
 @media(max-width:360px){.qnav{grid-template-columns:1fr 1fr}.qnav .qnext{grid-column:1/-1;order:-1}}
 
+/* ---------- units, glossary, compare summary ---------- */
+.urow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.urow:first-of-type{border-top:0}
+.flh{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.qlabelrow{display:flex;align-items:center;justify-content:center;gap:10px}
+.ghelp{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid var(--line2);background:var(--s2);color:var(--tx2);font:700 14px/1 inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.ghelp:hover{border-color:var(--acc);color:var(--acc)}
+.gtext{font-size:16px;line-height:1.55;color:var(--tx)}
+.cmp-sum{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:12px 14px}
+.cmp-sum-t{display:flex;align-items:center;gap:8px;min-width:0}
+.cmp-sum-n{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.cmp-sum-a{grid-row:1/3;grid-column:2;display:flex;gap:6px;align-items:center}
+.dv b.win{color:var(--good)}.dv b.lose,.dv i.lose{color:var(--tx3)}
+.dv i.win{color:var(--good)}
+.dv i{font-style:normal}
+.dd{font-size:12px;font-weight:600;color:var(--tx2)}
+
 </style>
 </head>
 <body>
@@ -341,7 +358,7 @@ const drvAny=d=>drvF(d)||drvR(d);
 
 const SEC=[
  {id:'stats',t:'Stats',long:'Car overall stats',f:[
-  N('wt','Weight','kg'),N('hp','Power','hp'),N('top','Top speed','speed'),S('su','Speed unit',['N/A','km/h','mph']),
+  N('wt','Weight','kg'),N('hp','Power','hp'),N('top','Top speed','speed'),
   N('acc','Acceleration','value'),N('nos','Nitrous charge','value')]},
  {id:'eng',t:'Engine',long:'Engine',f:[
   X('en','Engine name'),N('ew','Weight','kg'),N('ed','Durability','value'),
@@ -402,6 +419,127 @@ const num=v=>typeof v==='number'&&isFinite(v);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const fx=(n,dp=0)=>num(n)?(+n.toFixed(dp)).toLocaleString('en-US',{minimumFractionDigits:dp,maximumFractionDigits:dp}):'—';
 const jclone=o=>JSON.parse(JSON.stringify(o));
+
+/* ---------- display units (stored values never change; only what is shown) ---------- */
+const UNIT_KEYS={speed:['top'],weight:['wt','ew','bw','sw']};
+const unitKeyOf=k=>UNIT_KEYS.speed.includes(k)?'speed':UNIT_KEYS.weight.includes(k)?'weight':null;
+const prefsNow=()=>(typeof ST!=='undefined'&&ST.db)?ST.db.prefs:{units:{speed:'kmh',weight:'kg'}};
+function unitName(k,prefs){
+  const u=(prefs||prefsNow()).units||{};const kind=unitKeyOf(k);
+  if(kind==='speed')return u.speed==='mph'?'mph':'km/h';
+  if(kind==='weight')return u.weight==='lb'?'lb':'kg';
+  return null;
+}
+function convOut(k,v,prefs){ /* stored -> shown */
+  if(!num(v))return v;const kind=unitKeyOf(k),u=(prefs||prefsNow()).units||{};
+  if(kind==='speed'&&u.speed==='mph')return v/1.609344;
+  if(kind==='weight'&&u.weight==='lb')return v*2.2046226218;
+  return v;
+}
+function convIn(k,v,prefs){ /* shown -> stored */
+  if(!num(v))return v;const kind=unitKeyOf(k),u=(prefs||prefsNow()).units||{};
+  if(kind==='speed'&&u.speed==='mph')return v*1.609344;
+  if(kind==='weight'&&u.weight==='lb')return v/2.2046226218;
+  return v;
+}
+/* Plain-English meaning of each field. General engineering terms only: check the in-game effect for exact values. */
+const GLOSSARY={
+ wt:['Weight','Total mass of the car. Lighter cars accelerate and brake more quickly for the same power.'],
+ hp:['Power','Engine output in horsepower (hp). Power is always shown in hp.'],
+ top:['Top speed','The highest speed the tune reaches. Shown in your chosen speed unit.'],
+ acc:['Acceleration','The game\'s own acceleration value. Lower is better on the radar. Its unit is not known, so compare it between tunes only.'],
+ nos:['Nitrous charge','How much nitrous the car carries. Check the in-game description for exact effects.'],
+ en:['Engine name','The name of the engine, so you can tell builds apart.'],
+ ew:['Engine weight','Mass of the engine itself. Heavier engines shift weight forward or up, which affects handling.'],
+ ed:['Durability','How much wear the part can take before it fails.'],
+ tl:['Torque low','Turning force at low engine speed. Shapes how the car pulls away.'],
+ tm:['Torque medium','Turning force in the middle of the rev range.'],
+ th:['Torque high','Turning force near the top of the rev range.'],
+ rev:['Rev limiter','The engine speed where the game cuts fuel to stop the engine over-revving.'],
+ tb:['Turbine','Whether the engine has a turbocharger. Turbo settings only appear when this is Yes.'],
+ tp:['Turbine pressure','How hard the turbo pushes air into the engine. More pressure usually means more power and more stress on the engine.'],
+ pk:['Peak RPM','The engine speed where power is highest.'],
+ ei:['Engine inertia ratio','How quickly the engine speeds up or slows down. Higher values feel slower to respond.'],
+ 'p:ECU':['ECU','The engine control unit. It manages fuel and ignition timing.'],
+ 'p:Turbo kit':['Turbo kit','Turbocharger upgrade. Changes how much boost and power the engine can make.'],
+ 'p:Camshaft':['Camshaft','Controls when the engine valves open. Changes how power builds across the rev range.'],
+ 'p:Intake manifold':['Intake manifold','Carries air into the engine. Affects how easily the engine breathes.'],
+ 'p:Nitro':['Nitro','Nitrous oxide system for a short power boost.'],
+ 'p:Fuel system':['Fuel system','Delivers fuel to the engine. Limits how much power the engine can make reliably.'],
+ 'p:Cylinder head':['Cylinder head','Part that seals the top of the cylinders. Affects airflow and power.'],
+ 'p:Engine block':['Engine block','The main body of the engine. Upgrades add strength and durability.'],
+ 'p:Exhaust manifold':['Exhaust manifold','Collects exhaust gases from the cylinders. Affects how easily the engine exhales.'],
+ 'p:Exhaust':['Exhaust','Carries exhaust gases away from the engine. Affects power and sound.'],
+ tn:['Transmission name','The name of the gearbox, so you can tell setups apart.'],
+ dd:['Drivetrain durability','How much wear the drivetrain can take before it fails.'],
+ dr:['Drive','Which wheels receive power. AWD sends power to all four, RWD to the rear, FWD to the front.'],
+ dl:['Drivetrain loss','Power lost between the engine and the wheels. Lower loss means more power reaches the road.'],
+ gs:['Gear shift speed','How long a gear change takes, in seconds. Shorter is better on the radar.'],
+ ng:['Number of gears','How many gears the gearbox has. Gear ratio fields appear once this is set.'],
+ fd:['Final drive','The last gear reduction before the wheels. Changes the balance between acceleration and top speed.'],
+ g:['Gear ratios','The gear reduction for each gear. A higher ratio gives more pulling force at lower speed.'],
+ lk:['Differential locking','How much the differential resists wheels turning at different speeds. Higher locking gives more traction, but can make the car harder to steer.'],
+ la:['Lock acceleration','How strongly the differential locks under power. The coefficient scale is shown in-game.'],
+ ld:['Lock deceleration','How strongly the differential locks when you lift off or brake.'],
+ pl:['Lock preload','Force the differential holds before it starts to lock. Higher preload locks sooner.'],
+ 'p:Clutch':['Clutch','Connects and disconnects the engine from the gearbox. Stronger clutches handle more torque.'],
+ 'p:Differential':['Differential','Lets the wheels turn at different speeds. Its lock settings control traction.'],
+ 'p:Transmission':['Transmission','The gearbox. Upgrades change shift speed and durability.'],
+ bw:['Body weight','Mass of the body. Part of the car\'s total weight.'],
+ cm:['Center of mass height','How high the car\'s weight sits. Lower is generally more stable in corners.'],
+ bd:['Body durability','How much wear the body can take.'],
+ ar:['Air resistance','How much the car pushes air aside at speed. Lower resistance helps top speed.'],
+ df:['Downforce','Downward push from the aero, which adds grip at speed. Shown front and rear.'],
+ wd:['Weight distribution (front)','Share of the car\'s weight on the front wheels, in percent. The rear is the remainder, so front and rear together always make the whole.'],
+ gt:['Gas tank','Fuel capacity. Part of the car\'s total weight.'],
+ 'p:Weight reduction':['Weight reduction','Lightweight parts that reduce total mass.'],
+ 'p:Gas tank':['Gas tank','Fuel tank upgrade.'],
+ 'p:Front aero':['Front aero','Front aerodynamic parts. Affect front downforce and airflow.'],
+ 'p:Rear aero':['Rear aero','Rear aerodynamic parts. Affect rear downforce and stability at speed.'],
+ 'p:Body stage':['Body stage','The overall body upgrade level.'],
+ sw:['Suspension weight','Mass of the suspension parts.'],
+ sd:['Suspension durability','How much wear the suspension can take.'],
+ sh:['Spring height','How high the car sits. Lower sits the car closer to the ground.'],
+ ss:['Spring stiffness','How firmly the springs resist compression. Stiffer springs react faster and feel firmer.'],
+ st:['Stabilizer stiffness','Resistance to body roll in corners. Stiffer bars reduce roll but can reduce grip over bumps.'],
+ cb:['Camber','The wheel tilt viewed from the front. Negative camber tops the wheel inward, which can improve cornering grip.'],
+ cs:['Caster angle','The tilt of the steering axis viewed from the side. Affects steering feel and self-centring.'],
+ ak:['Ackermann angle','How much the inner and outer wheels turn differently in a corner.'],
+ sa:['Steering angle','How far the wheels turn with a full lock of the steering wheel.'],
+ bf:['Braking force','How hard the brakes bite.'],
+ bb:['Front brake balance','Share of braking done by the front brakes, in percent.'],
+ d1:['Damper slow bump','Damping as the wheel is pushed up slowly, such as over a gentle rise. Higher values resist more.'],
+ d2:['Damper fast bump','Damping as the wheel is pushed up quickly, such as over a kerb. Higher values resist more.'],
+ d3:['Damper slow rebound','Damping as the wheel returns down slowly. Higher values slow the return.'],
+ d4:['Damper fast rebound','Damping as the wheel returns down quickly. Higher rebound slows a fast return, which can stop the car bouncing after bumps.'],
+ 'p:Front arms':['Front arms','Front suspension links. Set the wheel\'s position and geometry.'],
+ 'p:Rear arms':['Rear arms','Rear suspension links. Set the wheel\'s position and geometry.'],
+ 'p:Front anti-roll bar':['Front anti-roll bar','Front stabiliser bar. Reduces front body roll.'],
+ 'p:Rear anti-roll bar':['Rear anti-roll bar','Rear stabiliser bar. Reduces rear body roll.'],
+ 'p:Brake system':['Brake system','Brake components. Affect braking force and heat.'],
+ 'p:Front springs':['Front springs','Front spring set. Sets front stiffness and height.'],
+ 'p:Rear springs':['Rear springs','Rear spring set. Sets rear stiffness and height.'],
+ 'p:Front dampers':['Front dampers','Front shock absorbers. Unlock the front damper settings.'],
+ 'p:Rear dampers':['Rear dampers','Rear shock absorbers. Unlock the rear damper settings.'],
+ wu:['Wheel durability','How much wear the wheels can take.'],
+ ww:['Width','Tyre width. Wider tyres generally give more grip and more rolling resistance.'],
+ wp:['Profile','Tyre sidewall height as a percentage of width. Lower profile gives sharper steering and a firmer ride.'],
+ po:['Profile option','Special tyre profile setting, if the game offers one.'],
+ pf:['Profile offset','Adjustment to the tyre profile.'],
+ rd:['Rim diameter','Wheel size across the rim, in inches.'],
+ wg:['Grip','Tyre grip level. Higher grip gives more traction, which can change how the car handles.'],
+ wo:['Wheel offset','How far the wheel sits in or out from the hub. Affects track width and wheel-arch clearance.'],
+ tpr:['Tyre pressure','Air pressure in the tyres. Higher pressure is firmer and faster to respond; lower gives more grip and more flex.'],
+ tt:['Tyre type','The tyre compound and tread family. Colour shows the family: grey Street, green Sport, purple Racing.'],
+ 'p:Spacers front':['Front spacers','Adds distance between the front wheel and hub.'],
+ 'p:Spacers rear':['Rear spacers','Adds distance between the rear wheel and hub.']
+};
+function glossaryFor(key){
+  const base=/^(sh|ss|st|cb|cs|ak|sa|bf|bb|d[1-4]|wu|ww|wp|po|pf|rd|wg|wo|tpr|tl|tm|th|la|ld|pl|df|lk|ng|tt|g)(F|R)?$/.test(key)?key.replace(/(F|R)$/,''):key;
+  if(/^g\d+$/.test(key))return GLOSSARY.g;
+  if(/^(df|la|ld|pl|lk|ww|wp|po|pf|rd|wg|wo|tpr|sh|ss|st|cb|bf|bb)$/.test(base))return GLOSSARY[base]||null;
+  return GLOSSARY[base]||GLOSSARY[key]||null;
+}
 
 /* ---------- derived numbers ---------- */
 const isSet=v=>v!=null&&v!==''&&v!=='N/A';
@@ -476,11 +614,13 @@ function completion(d){let n=0,t=0;SEC.forEach(s=>{const b=filled(s,d);n+=b.n;t+
    car  = { id, name, note, activeId, up, tunes:[ tune ] }
    tune = { id, name, cls, tags, d, notes, log:[], hist:[], up, created }
    ========================================================================== */
-const blankDB=()=>({v:3,cars:[],prefs:{theme:'system',sort:'recent',lastBackup:0,snooze:0},recent:[]});
+const blankDB=()=>({v:3,cars:[],prefs:{theme:'system',sort:'recent',lastBackup:0,snooze:0,units:{speed:'kmh',weight:'kg'}},recent:[]});
 function cleanD(d){
   const out={};
-  for(const k of Object.keys(d||{})){
-    const r=REG[k];if(!r)continue;const v=d[k];
+  const src=Object.assign({},d||{});
+  if(src.su==='mph'&&num(src.top))src.top=src.top*1.609344;
+  for(const k of Object.keys(src)){
+    const r=REG[k];if(!r)continue;const v=src[k];
     if(r.t==='n'&&num(v))out[k]=v;
     else if(r.t==='s'&&r.o.includes(v))out[k]=v;
     else if(r.t==='x'&&typeof v==='string')out[k]=v.slice(0,60);
@@ -513,6 +653,10 @@ function normalizeDB(x){
     if(['system','light','dark'].includes(x.prefs.theme))db.prefs.theme=x.prefs.theme;
     if(['recent','name','tunes'].includes(x.prefs.sort))db.prefs.sort=x.prefs.sort;
     if(num(x.prefs.lastBackup))db.prefs.lastBackup=x.prefs.lastBackup;
+    if(x.prefs.units&&typeof x.prefs.units==='object'){
+      if(['kmh','mph'].includes(x.prefs.units.speed))db.prefs.units.speed=x.prefs.units.speed;
+      if(['kg','lb'].includes(x.prefs.units.weight))db.prefs.units.weight=x.prefs.units.weight;
+    }
     if(num(x.prefs.snooze))db.prefs.snooze=x.prefs.snooze;
   }
   (Array.isArray(x.cars)?x.cars:[]).forEach(c=>{
@@ -681,7 +825,7 @@ const CODE_KEYS=["wt","hp","top","su","acc","nos","en","ew","ed","tl","tm","th",
 function encodeTuneCode(car,t){
   const vals=CODE_KEYS.map(k=>{
     const v=t.d[k];if(v==null)return '';
-    const r=REG[k];
+    const r=REG[k];if(!r)return '';
     if(r.t==='n')return String(v);
     if(r.t==='s'){const i=r.o.indexOf(v);return i>0?String(i):''}
     return encodeURIComponent(v);
@@ -695,13 +839,16 @@ function decodeTuneCode(code){
     const a=JSON.parse(fromB64(String(code).slice(3)));
     if(!Array.isArray(a)||a[0]!==1)return null;
     const parts=String(a[5]||'').split(','),d={};
+    const suIdx=CODE_KEYS.indexOf('su');
+    const oldSpeed=suIdx>=0?['N/A','km/h','mph'][+parts[suIdx]]:undefined;
     CODE_KEYS.forEach((k,i)=>{
       const x=parts[i];if(x===undefined||x==='')return;
-      const r=REG[k];
+      const r=REG[k];if(!r)return;
       if(r.t==='n'){const n=Number(x);if(isFinite(n))d[k]=n}
       else if(r.t==='s'){const o=r.o[+x];if(o&&o!=='N/A')d[k]=o}
       else{try{d[k]=decodeURIComponent(x)}catch(e){}}
     });
+    if(oldSpeed==='mph'&&num(d.top))d.top=d.top*1.609344;
     return{car:String(a[1]||'').trim()||'Unnamed car',tune:{name:String(a[2]||'Shared tune'),cls:CLASSES[a[3]]||'C1',tags:TAGS.filter((g,i)=>(a[4]>>i)&1),d}};
   }catch(e){return null}
 }
@@ -1017,9 +1164,9 @@ const pageWrap=(route,top,body,o={})=>`<div class="shell${o.hideNav?' nonav':''}
 const missing=(route,what)=>pageWrap(route,topbar({back:'#/',title:what+' not found'}),`<div class="empty"><p>That ${E(what.toLowerCase())} doesn't exist any more. It may have been deleted.</p><a class="btn pri" href="#/">Back to Garage</a></div>`);
 
 function readoutsHtml(d){
-  const pw=hpPerKg(d);
-  const it=[['Power',fx(d.hp),'hp'],['Weight',fx(d.wt),'kg'],['Power / weight',pw==null?'—':pw.toFixed(3),'hp/kg'],
-            ['Top speed',fx(d.top),num(d.top)?(d.su==='mph'?'mph':'km/h'):''],['Acceleration',fx(d.acc,1),''],['Gear shift',fx(d.gs,2),num(d.gs)?'s':'']];
+  const pw=hpPerKg(d),sp=unitName('top'),wu=unitName('wt');
+  const it=[['Power',fx(d.hp),'hp'],['Weight',fx(convOut('wt',d.wt)),wu],['Power / weight',pw==null?'—':pw.toFixed(3),'hp/kg'],
+            ['Top speed',fx(convOut('top',d.top)),sp],['Acceleration',fx(d.acc,1),''],['Gear shift',fx(d.gs,2),num(d.gs)?'s':'']];
   return `<div class="ros">${it.map(x=>`<div class="ro"><span class="rl">${x[0]}</span><span class="rv num">${x[1]}${x[2]&&x[1]!=='—'?`<small>${x[2]}</small>`:''}</span></div>`).join('')}</div>`;
 }
 
@@ -1034,7 +1181,7 @@ function carCard(c){
 function tuneLine(c,t){
   const pw=hpPerKg(t.d);
   return `<a class="trow-main" href="${hrefTune(c,t)}"><div class="trow-top"><b>${E(t.name)}</b>${clsBadge(t.cls)}${c.activeId===t.id?`<span class="eq">${ic('star','sm')}Equipped</span>`:''}</div>`+
-    `<div class="trow-stats num"><span>${fx(t.d.hp)}<small>hp</small></span><span>${pw==null?'—':pw.toFixed(3)}<small>hp/kg</small></span><span>${fx(t.d.top)}<small>${t.d.su==='mph'?'mph':'km/h'}</small></span><span>${isSet(t.d.dr)?E(t.d.dr):'—'}</span></div>`+
+    `<div class="trow-stats num"><span>${fx(t.d.hp)}<small>hp</small></span><span>${pw==null?'—':pw.toFixed(3)}<small>hp/kg</small></span><span>${fx(convOut('top',t.d.top))}<small>${unitName('top')}</small></span><span>${isSet(t.d.dr)?E(t.d.dr):'—'}</span></div>`+
     `<div class="bar" aria-hidden="true"><i style="width:${Math.round(completion(t.d)*100)}%"></i></div></a>`;
 }
 function emptyGarageHtml(){
@@ -1160,13 +1307,15 @@ function selectHtml(k,opts,v){
   return `<select class="in" data-f="${k}">${opts.map(o=>`<option${o===cur?' selected':''}>${E(o)}</option>`).join('')}</select>`;
 }
 function numInput(k,v,neg){
-  return `<input class="in num" data-f="${k}" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" ${neg?'data-neg="1" ':''}value="${E(v??'')}" placeholder="–">`;
+  const sv=convOut(k,v);
+  return `<input class="in num" data-f="${k}" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" ${neg?'data-neg="1" ':''}value="${E(num(sv)?(+sv.toFixed(2)):(v??''))}" placeholder="–">`;
 }
 function fieldHtml(f,d){
   if(f.show&&!f.show(d))return '';
   let unit=f.u&&f.u!=='value'?f.u:'';
-  if(f.u==='speed')unit=d.su==='mph'?'mph':(d.su==='km/h'?'km/h':'km/h or mph');
-  const lab=`<label class="fl">${E(f.l)}${unit?` <em>${E(unit)}</em>`:''}</label>`;
+  const un=unitName(f.k);if(un)unit=un;
+  const gl=glossaryFor(f.k);
+  const lab=`<div class="flh"><label class="fl">${E(f.l)}${unit?` <em>${E(unit)}</em>`:''}</label>${gl?`<button class="ghelp" type="button" data-act="gloss" data-key="${E(f.k)}" aria-label="What is ${E(f.l)}?">?</button>`:''}</div>`;
   let ctl='',tint=null,wide=false;
   if(f.t==='n')ctl=numInput(f.k,d[f.k],f.neg);
   else if(f.t==='fr'){
@@ -1223,6 +1372,7 @@ function diffRows(dA,dB,onlyDiff){
   SEC.forEach(s=>{
     const rows=[];
     const add=(label,a,b,o={})=>{
+      if(o.k&&unitKeyOf(o.k)){a=convOut(o.k,a);b=convOut(o.k,b);o.unit=unitName(o.k)}
       const has=a!=null||b!=null;if(!has)return;
       const diff=String(a)!==String(b);
       if(onlyDiff&&!diff)return;
@@ -1250,19 +1400,31 @@ function diffRows(dA,dB,onlyDiff){
   });
   return secs;
 }
-function deltaTiles(dA,dB){
+/* One tile per stat. The tile names the car that is better, and by how much. */
+function deltaTiles(dA,dB,nameA,nameB){
   const mk=(label,a,b,fmt,key,unit)=>{
-    let cls='',dl='';
-    if(num(a)&&num(b)){const x=b-a;if(x!==0){dl=(x>0?'+':'−')+fmt(Math.abs(x));const dir=BETTER[key];cls=dir?((dir==='high'?x>0:x<0)?' good':' bad'):''}else dl='same'}
-    return `<div class="dt"><span class="rl">${label}</span><div class="dv num"><b>${num(a)?fmt(a):'—'}</b><i>${num(b)?fmt(b):'—'}</i></div><span class="dd num${cls}">${dl||'—'}</span></div>`;
+    const has=num(a)&&num(b);
+    let verdict='—',va='',vb='';
+    if(has){
+      const x=b-a,dir=BETTER[key];
+      if(x===0)verdict='Same';
+      else{
+        const bWins=dir==='high'?x>0:x<0;
+        const who=bWins?nameB:nameA;
+        verdict=`${E(who)} by ${fmt(Math.abs(x))}${unit?' '+unit:''}`;
+        va=bWins?'lose':'win';vb=bWins?'win':'lose';
+      }
+    }
+    return `<div class="dt"><span class="rl">${label}</span><div class="dv num"><b class="${va}">${num(a)?fmt(a):'—'}</b><i class="${vb}">${num(b)?fmt(b):'—'}</i></div><span class="dd${has?'':' muted'}">${verdict}</span></div>`;
   };
+  const wu=unitName('wt')||'kg',su=unitName('top')||'km/h';
   return `<div class="dts">${[
-    mk('Power / weight (hp/kg)',hpPerKg(dA),hpPerKg(dB),v=>v.toFixed(3),'pw'),
-    mk('Power (hp)',dA.hp,dB.hp,v=>fxt(v),'hp'),
-    mk('Weight (kg)',dA.wt,dB.wt,v=>fxt(v),'wt'),
-    mk('Top speed (km/h)',topKmh(dA),topKmh(dB),v=>fx(v),'top'),
-    mk('Acceleration',dA.acc,dB.acc,v=>fxt(v),'acc'),
-    mk('Gear shift (s)',dA.gs,dB.gs,v=>fxt(v),'gs')
+    mk('Power / weight',hpPerKg(dA),hpPerKg(dB),v=>v.toFixed(3),'pw','hp/kg'),
+    mk('Power',dA.hp,dB.hp,v=>fxt(v),'hp','hp'),
+    mk('Weight',convOut('wt',dA.wt),convOut('wt',dB.wt),v=>fxt(v),'wt',wu),
+    mk('Top speed',convOut('top',dA.top),convOut('top',dB.top),v=>fx(v),'top',su),
+    mk('Acceleration',dA.acc,dB.acc,v=>fxt(v),'acc',''),
+    mk('Gear shift',dA.gs,dB.gs,v=>fxt(v),'gs','s')
   ].join('')}</div>`;
 }
 function cmpResolve(db,route){
@@ -1295,14 +1457,16 @@ function viewCompare(S){
   const nm=x=>x.car.name+' · '+x.tune.name;
   const legend=`<div class="legend sticky"><span><i class="key a"></i>${E(nm(A))}</span><span><i class="key b"></i>${E(nm(B))}</span></div>`;
   const stickyTop=topbar({title:'Compare',sub:'Pick a car, then one of its tunes',tabs:legend});
-  const pickers=`<section class="card cmp-pick">${cmpPicker(db,'a',A)}${cmpPicker(db,'b',B)}<div class="cmp-swap"><button class="btn sm" data-act="cmp-swap" data-a="${refA}" data-b="${refB}">${ic('compare')}Swap A and B</button></div></section>`;
+  const open=ST.cmpOpen!==false;
+  const collapsed=`<section class="card cmp-sum"><div class="cmp-sum-t"><span class="key a"></span><span class="cmp-sum-n">${E(nm(A))}</span></div><div class="cmp-sum-t"><span class="key b"></span><span class="cmp-sum-n">${E(nm(B))}</span></div><div class="cmp-sum-a"><button class="btn sm" data-act="cmp-toggle">Change</button><button class="ibtn sm" data-act="cmp-swap" data-a="${refA}" data-b="${refB}" aria-label="Swap A and B">${ic('compare')}</button></div></section>`;
+  const pickers=`<section class="card cmp-pick">${cmpPicker(db,'a',A)}${cmpPicker(db,'b',B)}<div class="cmp-swap"><button class="btn sm" data-act="cmp-swap" data-a="${refA}" data-b="${refB}">${ic('compare')}Swap A and B</button><button class="btn sm" data-act="cmp-toggle">Done</button></div></section>`;
   const dA=A.tune.d,dB=B.tune.d;
   const rd=[{name:nm(A),vals:radarVals(dA)},{name:nm(B),vals:radarVals(dB)}];
   const tq=torqueSvg([{vals:torqueOf(dA)},{vals:torqueOf(dB)}]);
   const gs=gearsSvg([{vals:gearsOf(dA)},{vals:gearsOf(dB)}]);
   const secs=diffRows(dA,dB,S.cmpDiff),nDiff=secs.reduce((n,x)=>n+x.rows.filter(r=>r.diff).length,0);
   const table=secs.length?secs.map(x=>`<h4 class="bal-sec">${E(x.sec)}</h4><div class="dtab">${x.rows.map(r=>`<div class="dr${r.diff?' chg':''}"><span class="dl">${E(r.label)}${r.unit?` <em>${E(r.unit)}</em>`:''}</span><span class="dc num${r.better==='a'?' win':''}">${r.tier&&r.a!=='—'?`<u style="--tint:${TIER_COL[r.a]||TIRE_COL[r.a]||'var(--tx3)'}"></u>`:''}${E(r.a)}</span><span class="dc num${r.better==='b'?' win':''}">${r.tier&&r.b!=='—'?`<u style="--tint:${TIER_COL[r.b]||TIRE_COL[r.b]||'var(--tx3)'}"></u>`:''}${E(r.b)}</span><span class="dx num">${r.delta==null?'':(r.delta>0?'+':'−')+fxt(Math.abs(r.delta))}</span></div>`).join('')}</div>`).join(''):`<p class="muted">${S.cmpDiff?'These two tunes have identical values.':'No values to show yet.'}</p>`;
-  const body=pickers+deltaTiles(dA,dB)+
+  const body=(open?pickers:collapsed)+deltaTiles(dA,dB,A.tune.name,B.tune.name)+
     `<div class="grid2"><section class="card"><h3>Performance profile</h3>${radarSvg(RADAR_AXES,rd,PAL_APP,{label:'Radar comparison'})}<p class="cap">Fixed scales, so shapes are comparable. Solid is A, dashed is B.</p></section>`+
     `<section class="card"><h3>Weight distribution</h3><div class="wdpair"><div><small>${E(A.tune.name)}</small>${wdSvg(dA.wd,PAL_APP,{col:'var(--acc)'})}</div><div><small>${E(B.tune.name)}</small>${wdSvg(dB.wd,PAL_APP,{col:'var(--b)'})}</div></div></section>`+
     (tq?`<section class="card"><h3>Torque curve</h3>${tq}</section>`:'')+(gs?`<section class="card"><h3>Gearing</h3>${gs}</section>`:'')+`</div>`+
@@ -1314,7 +1478,10 @@ function viewCompare(S){
 function viewSettings(S){
   const db=S.db,nT=db.cars.reduce((n,c)=>n+c.tunes.length,0),th=db.prefs.theme;
   const seg=(v,l)=>`<button class="segb${th===v?' on':''}" data-act="theme" data-v="${v}" aria-pressed="${th===v}">${l}</button>`;
-  const body=`<section class="card"><h3>Appearance</h3><div class="seg" role="group" aria-label="Theme">${seg('system','System')}${seg('light','Light')}${seg('dark','Dark')}</div></section>`+
+  const u=db.prefs.units||{};
+  const useg=(k,a,b,cur)=>`<div class="seg" role="group" aria-label="${k}"><button class="segb${cur===a[0]?' on':''}" data-act="unit" data-k="${k}" data-v="${a[0]}" aria-pressed="${cur===a[0]}">${a[1]}</button><button class="segb${cur===b[0]?' on':''}" data-act="unit" data-k="${k}" data-v="${b[0]}" aria-pressed="${cur===b[0]}">${b[1]}</button></div>`;
+  const body=`<section class="card"><h3>Units</h3><div class="urow"><span>Speed</span>${useg('speed',['kmh','km/h'],['mph','mph'],u.speed)}</div><div class="urow"><span>Weight</span>${useg('weight',['kg','kg'],['lb','lb'],u.weight)}</div><div class="urow"><span>Power</span><span class="muted">hp (fixed, as in the game)</span></div><p class="cap">These change how numbers are shown everywhere. Saved values never change.</p></section>`+
+    `<section class="card"><h3>Appearance</h3><div class="seg" role="group" aria-label="Theme">${seg('system','System')}${seg('light','Light')}${seg('dark','Dark')}</div></section>`+
     `<section class="card"><h3>Your data</h3><p class="muted">${db.cars.length} car${db.cars.length===1?'':'s'}, ${nT} tune${nT===1?'':'s'}. Everything is stored on this device only.${S.persisted===true?' Storage protection is on.':S.persisted===false?' Storage protection is off, so back up regularly.':''}${db.prefs.lastBackup?' Last backup: '+new Date(db.prefs.lastBackup).toLocaleDateString()+'.':' No backup yet.'} Browsers can clear saved data, so back up now and then.</p><div class="row-btns"><button class="btn" data-act="backup">${ic('download')}Back up everything</button><button class="btn" data-act="open-import">${ic('upload')}Import or restore</button></div></section>`+
     `<section class="card"><h3>Danger zone</h3><p class="muted">Erase every car and tune from this device. This can't be undone, so back up first.</p><button class="btn danger" data-act="open-erase">${ic('trash')}Erase all data</button></section>`+
     `<section class="card"><h3>About</h3><p class="muted">CarX Garage ${APP_VERSION}. A tune ledger for CarX Street: keep several tunes per car, compare them, and share them. Works offline once loaded. On a phone, use Share, then Add to Home Screen.</p></section>`;
@@ -1341,6 +1508,8 @@ function sheetHtml(S){
         `<label class="fl" for="s-from">Start from</label><select class="in" id="s-from" data-s="from"><option value="">Blank tune</option>${car.tunes.map(t=>`<option value="${t.id}"${sh.from===t.id?' selected':''}>Copy of ${E(t.name)}</option>`).join('')}</select>`,
         {foot:`<button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="submit">Create tune</button>`});
     }
+    case 'gloss':
+      return sheetFrame(sh.title,`<p class="gtext">${E(sh.text)}</p><p class="cap">General meaning. Check the in-game effect before relying on an exact value.</p>`);
     case 'confirm':
       return sheetFrame(sh.title,`<p class="muted">${E(sh.body)}</p>`,{foot:`<button class="btn" data-act="close">Cancel</button><button class="btn ${sh.danger?'danger solid':'pri'}" data-act="${sh.act}" data-car="${sh.car||''}" data-tune="${sh.tune||''}">${E(sh.label)}</button>`});
     case 'menu':
@@ -1374,7 +1543,8 @@ function quickInput(st,d){
   const v=d[st.key];
   if(st.kind==='s')return selectHtml(st.key,st.opts,v);
   if(st.kind==='x')return `<input class="in" id="qin" data-f="${st.key}" maxlength="60" autocomplete="off" value="${E(v||'')}" placeholder="Type a value">`;
-  return `<input class="in num qbig" id="qin" data-f="${st.key}" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" ${st.neg?'data-neg="1" ':''}value="${E(v??'')}" placeholder="Enter value">`;
+  const sv=convOut(st.key,v);
+  return `<input class="in num qbig" id="qin" data-f="${st.key}" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" ${st.neg?'data-neg="1" ':''}value="${E(num(sv)?(+sv.toFixed(2)):(v??''))}" placeholder="Enter value">`;
 }
 function viewQuick(S){
   const car=findCar(S.db,S.route.car),t=findTune(car,S.route.tune);
@@ -1389,12 +1559,14 @@ function viewQuick(S){
     return pageWrap(S.route,top,`<section class="qdone card"><div class="qdone-ring">${ringSvg(pct,88)}</div><h2>${pct>=1?'Tune complete':'Pass finished'}</h2><p class="muted">${pct>=1?'Every value is filled in.':'Some values are still blank. Open them from the editor any time.'}</p><div class="row-btns"><a class="btn pri" href="#/tune/${encodeURIComponent(car.id)}/${encodeURIComponent(t.id)}">View tune</a><a class="btn" href="${back}">Back to editor</a><button class="btn" data-act="qrestart">Start again</button></div></section>`,{hideNav:true});
   }
   const st=steps[S.qi],pctPass=Math.round(S.qi/total*100);
+  const un=unitName(st.key);if(un)st.unit=un;
+  const gl=glossaryFor(st.key);
   const prev=S.qi>0?`<button class="btn" data-act="qprev">${ic('back','sm')}Back</button>`:'<span></span>';
   const body=`<div class="qwrap">
     <div class="qbar" aria-hidden="true"><i style="width:${pctPass}%"></i></div>
     <p class="qcount num">${S.qi+1} of ${total} · ${E(st.secName)}</p>
     <section class="qcard card">
-      <label class="qlabel" for="qin">${E(st.label)}${st.unit?` <em>${E(st.unit)}</em>`:''}</label>
+      <div class="qlabelrow"><label class="qlabel" for="qin">${E(st.label)}${st.unit?` <em>${E(st.unit)}</em>`:''}</label>${gl?`<button class="ghelp" type="button" data-act="gloss" data-key="${E(st.key)}" aria-label="What is ${E(st.label)}?">?</button>`:''}</div>
       <div class="qfield">${quickInput(st,t.d)}</div>
       ${st.kind==='x'?'':`<p class="qhint">${st.kind==='s'?'Pick an option, or leave it as N/A.':'Blank counts as missing. Skip leaves it blank.'}</p>`}
     </section>
@@ -1510,7 +1682,9 @@ function fieldEvent(target,fromSelect){
   const key=target.dataset.f;
   snapshot(c.tune);
   const before=completion(c.tune.d);
-  const res=applyField(c.tune,key,target.value,target.dataset.neg==='1');
+  let raw=target.value;
+  if(unitKeyOf(key)&&raw.trim()!==''&&isFinite(Number(raw)))raw=String(convIn(key,Number(raw)));
+  const res=applyField(c.tune,key,raw,target.dataset.neg==='1');
   if(res.changed&&before<1&&completion(c.tune.d)>=1)toast('Tune complete. Every section is filled in.',null,null,3800);
   if(!res.changed&&!(target.tagName==='SELECT'))return;
   c.car.up=Date.now();persist();
@@ -1641,6 +1815,18 @@ const ACT={
     if(t&&restoreSnapshot(t,+d.i)){car.up=Date.now();persist();ST.sheet=null;toast('Version restored. Your previous version was saved.')}
   },
   'cmp-diff'(){ST.cmpDiff=!ST.cmpDiff},
+  'cmp-toggle'(){ST.cmpOpen=ST.cmpOpen===false},
+  'unit'(d){
+    const u=ST.db.prefs.units;
+    if(d.k==='speed'&&['kmh','mph'].includes(d.v))u.speed=d.v;
+    else if(d.k==='weight'&&['kg','lb'].includes(d.v))u.weight=d.v;
+    else return false;
+    persist();
+  },
+  'gloss'(d){
+    const g=glossaryFor(d.key);if(!g)return false;
+    ST.sheet={type:'gloss',title:g[0],text:g[1]};
+  },
   'qnext'(){const c=curTune();if(!c)return;const n=quickSteps(c.tune.d).length;ST.qi=Math.min((ST.qi||0)+1,n);if(ST.qi>=n&&completion(c.tune.d)>=1)toast('Tune complete. Every section is filled in.',null,null,3800)},
   'qprev'(){ST.qi=Math.max(0,(ST.qi||0)-1)},
   'qskip'(){const c=curTune();if(!c)return;ST.qi=Math.min((ST.qi||0)+1,quickSteps(c.tune.d).length)},

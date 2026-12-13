@@ -1,7 +1,7 @@
 /* CarX Garage service worker.
    Pages and scripts: network first, so an update is never hidden behind a stale cache.
    Images: cache first. Everything keeps working offline from the last good copy. */
-const CACHE='cxg-v1';
+const CACHE='cxg-v2';
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(SHELL.map(u=>c.add(u)))).then(()=>self.skipWaiting()));
